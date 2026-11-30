@@ -327,6 +327,8 @@ it('renders the edit page for the owner only', function () {
         ->assertSee('Desert light', false);
 
     $stranger = Talent::factory()->create();
+    // A different talent = a different session (EnsureTalentSessionIsCurrent ties a session to one account's password).
+    $this->flushSession();
     $this->actingAs($stranger, 'talent')->get(route('talent.projects.edit', $project))->assertForbidden();
 });
 

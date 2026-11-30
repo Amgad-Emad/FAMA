@@ -16,6 +16,16 @@
 | `media` | spatie/laravel-medialibrary | Uploaded files (collections + conversions). |
 | `activity_log` | spatie/laravel-activitylog | Audit trail. |
 
+## Talent sign-in & verification (2026-11-30, ADR-AS)
+
+- **`talents.google_id`** VARCHAR NULL, UNIQUE (migration `2026_11_30_083020`) — Google's stable account id
+  (`sub`). One Google account ↔ one talent. Written only by `AccountCreationService::resolveGoogleTalent()`.
+- **`talents.password`** is now NULLABLE (same migration) — a talent created through Google has no password
+  until they set one (Edit profile → Password, or "Forgot password?"). The rollback leaves it nullable.
+- **`talents.email_verified_at`** (existed, unused until now) is the verification flag: set by the signed
+  link, by a successful password reset, or at creation for Google talents. Required to GO Live; a profile
+  already Live is never pulled down for it. Factories default it to `now()`.
+
 ## Talent side + block system (Phase 1A — migrated)
 
 **Core & block system:** `talents` (soft deletes), `talent_types`, `talent_talent_type`

@@ -1281,4 +1281,33 @@ is now ONE slim bar (profile-gate.js) whose action opens the onboarding screen h
 (owner only → bare layout, no strip/footer/motion) scaled from 1280px; the draft is posted in via
 `public/fama-ui/js/profile-embed.js` into `data-pv` hooks (name/headline/place/bio) — keep those hooks on the
 profile header if you restyle it. Profile editor PATCHes only CHANGED core keys (`changedCore()`).
-
+GOOGLE SIGN-IN + PRIVACY POLICY (2026-11-30). Talents only: `/auth/google` + `/auth/google/callback` (Socialite,
+`GoogleAuthController`) are registered OUTSIDE the locale group (one exact redirect URI) with
+`guest:talent,brand,admin`. THE matching rule is `AccountCreationService::resolveGoogleTalent()` — google_id, then
+VERIFIED email only (full rules: ADR-AS below); trashed → refused. `talents.password`
+is now NULLABLE — a Google-only talent SETS one on Edit profile's Password card (PUT /talent/profile/password; no
+current password while none exists) or via Forgot password. The Google photo is copied ONLY on first connect and
+only when there is no avatar (`TalentProfileService::importGoogleAvatar`, best effort, never blocks sign-in). Privacy Policy = `legal/privacy` with one body
+partial PER LOCALE (`legal/privacy/{en,ar}`, edit together + move `$updated`), footer-linked, in the SEO allowlist;
+no placeholders (hosting = Hetzner). The link
+is `<x-privacy-link>` (ONE home) — every layout and every footer-less page carries it; a new layout must too. Testing /ar in-process works by `putenv('ROUTING_LOCALE=ar')` + refreshApplication.
+TALENT EMAIL VERIFICATION + GOOGLE LINKING RULES (2026-11-30, ADR-AS). `Talent implements MustVerifyEmail`;
+`TalentEmailVerificationService` is THE home (send/url/verify/markVerified) — Breeze's verification routes are
+admin-only, talents use `talent.verification.{verify,notice,send}` (verify = signed 24 h, outside the locale
+group, carries `?locale=`). The link verifies ONLY for the talent signed in on that browser: signed out →
+login → back to the link (`url.intended` is honoured for THIS link only); a bare click verifies nothing;
+another talent → 403. Unverified → can do everything but GO Live from the talent side (`publish()` 422; admin
+Publish still can — intended); a Live profile is never pulled down. Password reset marks verified. Google
+linking: google_id → else email only if Google-verified AND @gmail.com/@googlemail.com/`hd` AND Fama-verified
+AND no other google_id; refusals throw `GoogleSignInRefused`; the password is NEVER cleared; the first link to
+an account with a password rotates its remember token + queues `GoogleConnectedNotice`; the double-callback
+race is settled inside `resolveGoogleTalent()`. SESSIONS: `EnsureTalentSessionIsCurrent` runs in the WHOLE
+`web` group (talent guard only — replaced the /talent-only `auth.session`); `ResetTalentSessionPasswordHash`
+STORES `password_hash_talent` on every talent Login. Changing a password ends other sessions site-wide;
+setting a FIRST password on a Google-only account doesn't (null password = skipped). Limiters
+`talent-verification-resend` (1/min + 5/day) and `register` (5 successful sign-ups/h per IP, hit in the controller). `$request->ip()` = the visitor behind
+Cloudflare (trustProxies, ranges in `config/cloudflare.php`). WATCH OUT in tests: guards and the
+default guard persist between test requests — use `app('auth')->forgetGuards()` (+ `shouldUse('admin')`)
+between "browser requests", never `logout()` (it rotates the remember token itself); JSON requests only send
+cookies after `withCredentials()`; a test that signs in a SECOND talent must `flushSession()` first (factory
+talents have different password hashes, so the old hash signs the new one out).

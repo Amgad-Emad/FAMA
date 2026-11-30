@@ -16,6 +16,8 @@ it('moderates reviews and forbids foreign moderation', function () {
 
     $intruder = Talent::factory()->create();
     $foreign = Review::factory()->pending()->for($talent)->create();
+    // A different talent = a different session (EnsureTalentSessionIsCurrent ties a session to one account's password).
+    $this->flushSession();
     $this->actingAs($intruder, 'talent')->patchJson(route('talent.reviews.approve', $foreign->id))->assertForbidden();
 });
 

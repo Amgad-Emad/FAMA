@@ -45,6 +45,17 @@ class AuthenticatedSessionController extends Controller
         // honour session('url.intended'): in a multi-guard app the intended URL
         // often belongs to a different guard (e.g. a /brand/* page captured before
         // a talent login), which would bounce the user straight back to login.
+        // The ONE exception: a talent who opened their email-verification link
+        // signed out goes back to that link, which verifies now that the
+        // session proves the password owner (ADR-AS).
+        $intended = (string) $request->session()->get('url.intended', '');
+
+        if ($request->role() === UserRole::Talent && $this->isTalentVerifyLink($intended)) {
+            $request->session()->forget('feed.return_to');
+
+            return redirect()->intended();
+        }
+
         $request->session()->forget('url.intended');
 
         // A talent lands on Projects once their profile is done (portfolio first, 13 Nov 2026) (every Go Live
@@ -65,6 +76,16 @@ class AuthenticatedSessionController extends Controller
 
         // route('dashboard') dispatches to the active guard's dashboard.
         return redirect()->route('dashboard');
+    }
+
+    /**
+     * Whether a stored intended URL is this site's talent verification link.
+     */
+    private function isTalentVerifyLink(string $url): bool
+    {
+        return $url !== ''
+            && str_starts_with($url, url('/talent/email/verify/'))
+            && preg_match('#^/talent/email/verify/\d+/[0-9a-f]{40}$#', (string) parse_url($url, PHP_URL_PATH)) === 1;
     }
 
     /**

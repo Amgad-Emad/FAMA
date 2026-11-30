@@ -68,6 +68,7 @@
                     <button class="btn btn-block"><svg class="icon" aria-hidden="true"><use href="#a-log-in"/></svg><span>{{ __('Sign in to the console') }}</span></button>
                 </form>
                 <p class="staff-alt">{{ __('Not staff?') }} <a class="link" href="{{ route('login') }}">{{ __('Go to the Fama login') }}</a></p>
+                <p class="staff-alt"><x-privacy-link class="link" /></p>
             </section>
         </div>
     </main>

@@ -35,6 +35,8 @@ it('shares the original when you repost a repost, and words are optional', funct
     $second = Talent::factory()->create(['is_published' => true]);
 
     $repostId = $this->actingAs($first, 'talent')->postJson(route('posts.repost', $original))->assertCreated()->json('data.id');
+    // A different talent = a different session (EnsureTalentSessionIsCurrent ties a session to one account's password).
+    $this->flushSession();
     $again = $this->actingAs($second, 'talent')->postJson(route('posts.repost', Post::find($repostId)))->assertCreated()->json('data.id');
 
     expect((int) Post::find($again)->reposted_post_id)->toBe($original->id)

@@ -511,6 +511,28 @@
   </section>
   @endfeature
 
+  {{-- ═══ Password — saves on its own, outside the draft / save bar. A Google-only talent (no password)
+       SETS one with no current password; otherwise it is a normal change. Never touches Google. ═══ --}}
+  <section class="sec panel" id="password" x-data="talentPassword({ hasPassword: @js(filled($talent->password)) })">
+    <div class="phead">
+      <div class="ptitle"><div class="hrow"><h2 class="h3x" x-text="hasPassword ? @js(__('Change password')) : @js(__('Set password'))">{{ filled($talent->password) ? __('Change password') : __('Set password') }}</h2></div>
+        <p class="pdesc" x-text="hasPassword ? @js(__('Use your email and password to log in, with or without Google.')) : @js(__('You sign in with Google. Set a password to also log in with your email.'))"></p></div>
+    </div>
+    <form class="pbody" @submit.prevent="save()" novalidate>
+      <template x-if="hasPassword">
+        <label class="f" :class="{ bad: errors.current_password }"><span>{{ __('Current password') }}</span>
+          <input class="in" type="password" autocomplete="current-password" dir="ltr" x-model="current" @input="errors.current_password = null">
+          <p class="help err" role="alert" x-show="errors.current_password" x-cloak x-text="errors.current_password?.[0]"></p></label>
+      </template>
+      <label class="f" :class="{ bad: errors.password }"><span>{{ __('New password') }}</span>
+        <input class="in" type="password" autocomplete="new-password" dir="ltr" x-model="password" @input="errors.password = null">
+        <p class="help" :class="{ err: errors.password }" :role="errors.password ? 'alert' : false" x-text="errors.password?.[0] || @js(__('At least 8 characters.'))"></p></label>
+      <label class="f" :class="{ bad: errors.password_confirmation }"><span>{{ __('Confirm password') }}</span>
+        <input class="in" type="password" autocomplete="new-password" dir="ltr" x-model="confirm"></label>
+      <div class="pdone"><button type="submit" class="btn" :disabled="saving || !password" x-text="saving ? @js(__('Saving…')) : (hasPassword ? @js(__('Change password')) : @js(__('Set password')))"></button></div>
+    </form>
+  </section>
+
 </div>
 </main>
 

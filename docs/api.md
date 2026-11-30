@@ -34,7 +34,26 @@ and authentication exceptions are auto-rendered into this envelope for JSON/Ajax
 (`bootstrap/app.php`).
 
 ## Auth
-- **Web:** session guards (`admin` / `brand` / `talent`) via Breeze.
+- **Web:** session guards (`admin` / `brand` / `talent`) via Breeze. The whole `web` group carries
+  `EnsureTalentSessionIsCurrent` (talent guard only): after a talent's password CHANGE, their other sessions
+  get 401 (JSON/Ajax) or a redirect to `/login` on ANY page — feed, posts, notifications, `/talent/*`, …
+  (setting a first password on a Google-only account ends none). Admin and brand sessions are untouched.
+- **`POST /register`** — 5 SUCCESSFUL sign-ups an hour per IP (named limiter `register`, checked and hit in `RegisteredUserController`; failed attempts don't count). Over the limit → back to the form with an `email` error, input kept (no 429 page).
+- **Google Sign-In (talents only, ADR-AS)** — site root, outside the locale prefix, `guest:talent,brand,admin`
+  (a signed-in talent, brand or admin is redirected):
+
+  | Method + path | What |
+  |---|---|
+  | `GET /auth/google` | Redirect to Google's consent screen (openid · profile · email). `?locale=` (sent by the button) picks the language of the "Google was connected" notice |
+  | `GET /auth/google/callback` | Find (google_id) / link (rules in ADR-AS) / create the talent, sign in with remember; the first link to an account with a password rotates its remember token and emails the owner; any refusal or failure → `/login` with a `google_error` flash, never a 500 |
+
+- **Talent email verification (ADR-AS):**
+
+  | Method + path | Guard | What |
+  |---|---|---|
+  | `GET /talent/email/verify/{id}/{hash}?locale=…` (`talent.verification.verify`) | **requires login as that talent** — `signed` (24 h) + `throttle:6,1`, outside the locale prefix | Signed in as that talent → verifies, → talent home (in `locale`). Signed out → `/login` (in `locale`) with a status, NOTHING verified; after a successful login → back to this link, which verifies. Signed in as another talent → 403 page, nothing verified. Bad/expired link → 403 |
+  | `GET /talent/email/verify` (`talent.verification.notice`) | `auth:talent` | "Check your inbox" page (verified → talent home) |
+  | `POST /talent/email/verification-notification` (`talent.verification.send`) | `auth:talent`, `throttle:talent-verification-resend` (1 a minute + 5 a day per talent+email; 429 envelope with its own message) | Resend — envelope `{verified}` |
 - **Mobile API (Phase 4):** Sanctum bearer tokens. All three models use `HasApiTokens`; the
   `personal_access_tokens` table is migrated. `config/sanctum.php` `guard` falls back to the three
   session guards for stateful (SPA) requests.
@@ -217,6 +236,14 @@ TalentProfileService); validation via Form Requests (`app/Http/Requests/Talent`)
 (`app/Http/Resources`). Front-end components live in `resources/js/dashboard.js`
 (`profileEditor` — which now also holds Skills, pricing and publish — and `crudList`).
 
+
+**Password (ADR-AS):** `PUT /talent/profile/password` (`talent.profile.password`, `throttle:6,1`,
+`UpdatePasswordRequest`) — body `password`, `password_confirmation`, plus `current_password` ONLY when the
+talent already has a password (prohibited otherwise). → `{has_password: true}`. Rotates the remember token;
+the current session stays signed in (its remember cookie is re-issued); CHANGING a password ends the other
+sessions site-wide via `EnsureTalentSessionIsCurrent` (setting a first one on a Google-only account doesn't).
+Never touches `google_id`. **Go Live** (`PATCH /talent/profile/publish`) also 422s while the email is
+unverified (a Live profile is left alone).
 ## Brand dashboard — web endpoints (session, `auth:brand`)
 
 Defined in `routes/brand.php` (prefix `/brand`, name `brand.`). Same conventions as the talent dashboard:
@@ -321,6 +348,12 @@ what the Phase-4 public-profile endpoint returns (and mirrors the web page's two
 
 The web page consumes the same regions server-side; lazy tabs use `GET /{slug}/tab/{skill}` (HTML
 fragment envelope) above.
+
+## Privacy Policy
+
+| Page | Method + path | Purpose |
+|---|---|---|
+| Privacy Policy | `GET /privacy-policy` (`privacy`; `/ar/privacy-policy` in Arabic) | Public, indexable; linked from every page via `<x-privacy-link>`. Body per locale in `legal/privacy/{en,ar}` |
 
 ## Crawler files (ADR-AO) — site root, no locale prefix, no auth
 

@@ -51,6 +51,17 @@ Three login entities, each its own session guard + Eloquent provider (`config/au
   active guard's dashboard via `App\Support\Auth\Guards`.
 - **Public pages** (home now; talent/brand public profiles in Phase 1) are unguarded.
 - **Mobile API** uses Sanctum tokens (`HasApiTokens` on all three models); reserved for Phase 4.
+- **Talent sign-in extras (2026-11-30, ADR-AS):** Google Sign-In (`GoogleAuthController` → THE rules in
+  `AccountCreationService::resolveGoogleTalent()`; refusals are `App\Exceptions\GoogleSignInRefused`, failures
+  log to `auth`); `Talent implements MustVerifyEmail` with its own verification flow
+  (`TalentEmailVerificationService` + `TalentEmailVerificationController`, mail `VerifyTalentEmail`) — Breeze's
+  verification routes stay admin-only. The verify link only verifies for the talent SIGNED IN on that
+  browser (signed out → login → back to the link via `url.intended`, which `AuthenticatedSessionController`
+  honours for this one link only). `EnsureTalentSessionIsCurrent` runs in the whole `web` group (talent guard
+  only; it replaced the /talent-only `auth.session`) and compares the session's `password_hash_talent` with
+  the talent's current password; `ResetTalentSessionPasswordHash` (Login listener) STORES that hash on every
+  talent login. Password changes go through `TalentProfileService::updatePassword()` (rotates the remember
+  token). Anti-spam: named limiters `talent-verification-resend` and `register` (AppServiceProvider).
 
 ## i18n & RTL
 

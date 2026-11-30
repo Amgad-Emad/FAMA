@@ -44,6 +44,8 @@ it('lets the owner preview their own private profile, and 404s it for everyone e
     $this->get('/quiet-one')->assertNotFound();
     $this->actingAs($other, 'talent')->get('/quiet-one')->assertNotFound();
 
+    // A different talent = a different session (EnsureTalentSessionIsCurrent ties a session to one account's password).
+    $this->flushSession();
     $this->actingAs($talent, 'talent')->get('/quiet-one')
         ->assertOk()
         ->assertSee('Quiet One')

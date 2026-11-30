@@ -15,6 +15,8 @@ Route::middleware('guest')->group(function () {
     Route::get('register', [RegisteredUserController::class, 'create'])
         ->name('register');
 
+    // 5 SUCCESSFUL sign-ups an hour per IP: the named limiter `register`
+    // (AppServiceProvider) is checked and hit inside the controller, not here.
     Route::post('register', [RegisteredUserController::class, 'store']);
 
     Route::get('login', [AuthenticatedSessionController::class, 'create'])

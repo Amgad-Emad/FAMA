@@ -39,7 +39,8 @@ try {
 ```
 
 `Service::runInTransaction($cb, $context, $channel)` encapsulates exactly this. Channels: `app`
-(default), `auth`, `contracts`, `media`.
+(default), `auth`, `contracts`, `media`. Sign-in failures and refusals (Google callback) log to `auth`, and so do the
+queued auth mails' final failures (`VerifyTalentEmail::failed()`, `GoogleConnectedNotice::failed()`).
 
 ## Transactions
 Any operation that writes to more than one table/row is wrapped in a transaction (via

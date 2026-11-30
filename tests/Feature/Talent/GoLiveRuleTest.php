@@ -180,5 +180,7 @@ it('says Draft or Private in the nav notice off Edit profile', function () {
     $private = Talent::factory()->goLiveReady()->create(['status' => 'unpublished', 'is_published' => false]);
 
     $this->actingAs($draft, 'talent')->get(route('talent.credits'))->assertOk()->assertSee(__('Your profile is a Draft.'));
+    // A different talent = a different session (EnsureTalentSessionIsCurrent ties a session to one account's password).
+    $this->flushSession();
     $this->actingAs($private, 'talent')->get(route('talent.credits'))->assertOk()->assertSee(__('Your profile is Private.'));
 });

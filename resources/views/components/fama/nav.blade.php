@@ -195,6 +195,8 @@
                 </div>
             </div>
         @endif
+        {{-- ADR-AS: unverified email — on every talent page (Edit profile included: Go Live needs it). --}}
+        @include('talent.partials.verify-email-notice')
     </header>
 @elseif ($mode === 'auth')
     <header class="fx-nav">

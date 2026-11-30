@@ -140,6 +140,8 @@ it('refuses sharing someone else\'s Project or sharing from an unpublished profi
     $draft = Talent::factory()->draft()->create();
     $own = Project::factory()->create(['talent_id' => $draft->id]);
 
+    // A different talent = a different session (EnsureTalentSessionIsCurrent ties a session to one account's password).
+    $this->flushSession();
     $this->actingAs($draft, 'talent')
         ->postJson("/projects/{$own->id}/share")
         ->assertStatus(422);

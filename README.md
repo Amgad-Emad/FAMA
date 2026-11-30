@@ -281,6 +281,52 @@ Fama has **three login entities**, each with its own session guard + Eloquent pr
   (home now; public talent/brand profiles in Phase 1) are unguarded.
 - **Mobile API** authenticates with **Sanctum** tokens (Phase 4); all three models use `HasApiTokens`.
 
+### Google Sign-In (talents only)
+
+`GET /auth/google` → Google → `GET /auth/google/callback` (`App\Http\Controllers\Auth\GoogleAuthController`,
+Socialite). Both routes sit OUTSIDE the locale prefix so the callback has one exact address. Matching is by
+`talents.google_id`, then by email — only for a Google-verified, Google-managed address (`@gmail.com`,
+`@googlemail.com` or a Workspace `hd`) whose Fama account is email-verified (ADR-AS); the password is never
+touched, and the first link to an account with a password emails its owner. Talents verify their email from a
+signed link sent at registration (needed to go Live; works for 24 h and only while logged in as that talent).
+New talents start in onboarding. Logic: `AccountCreationService::resolveGoogleTalent()`. Set in `.env` (keys
+are empty in `.env.example`):
+
+```dotenv
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+GOOGLE_REDIRECT_URI="${APP_URL}/auth/google/callback"
+```
+
+**Deploy note:** the verification email and the "Google sign-in was connected" notice are QUEUED. With
+`QUEUE_CONNECTION=database` a supervised worker (Supervisor/systemd running `php artisan queue:work
+--tries=3`, restarted on deploy with `php artisan queue:restart`) must be running, or nobody can verify their
+email. A send that finally fails is logged to `storage/logs/auth.log`.
+
+**Deploy note — Cloudflare ranges:** the app trusts `X-Forwarded-For` only from Cloudflare's edge ranges,
+kept in `config/cloudflare.php` (`ipv4` + `ipv6`) and applied in `bootstrap/app.php` via `trustProxies(at: …)`.
+That is what makes `$request->ip()` the visitor's address (login/register/resend limiters, session
+`ip_address`, logs). A request from any other address keeps its own IP, so a spoofed header does nothing;
+if nginx already rewrites `REMOTE_ADDR` with `real_ip`, nothing matches and that address is used. Cloudflare
+rarely changes the list — to refresh it, compare the file with https://www.cloudflare.com/ips-v4 and
+https://www.cloudflare.com/ips-v6, update both arrays and reload PHP-FPM
+(the file is read directly at boot, so `config:cache` doesn't matter here). `tests/Feature/Auth/TrustedProxyTest.php` checks the behaviour.
+
+**Lock the origin to Cloudflare.** The origin server must accept HTTP/HTTPS ONLY from Cloudflare's ranges — e.g. a
+Hetzner Cloud Firewall allowing inbound ports 80/443 only from the ranges in `config/cloudflare.php` (keep SSH on
+its own rule). Otherwise anyone who knows the origin IP can route a request through their own Cloudflare account
+with an `X-Forwarded-For` of their choosing, and the app would trust it. Update the firewall whenever you refresh
+the list.
+
+**Sign-up lock:** `POST /register` runs check → create → count under a per-IP cache lock
+(`Cache::lock('register:<ip>')`), so the 5-an-hour limit holds under parallel requests. The cache store must
+support locks: `database` (production/dev, `CACHE_STORE=database` — uses the `cache_locks` table from the base
+migration) and `array` (tests) both do; so would `redis`/`memcached`. Don't switch production to `file` on
+several servers (its locks are per machine).
+
+The Privacy Policy Google's consent screen links to is `/privacy-policy` (`/ar/privacy-policy`), view
+`legal/privacy` with one body partial per locale (`legal/privacy/{en,ar}`) — edit both together.
+
 ## Folder structure (Fama additions)
 
 ```

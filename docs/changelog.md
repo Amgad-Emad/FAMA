@@ -2,6 +2,57 @@
 
 Notable changes to the Fama project. Newest first.
 
+## 2026-11-30 — Re-review fixes: verification needs the login, site-wide session check (ADR-AS)
+- **Verify link** verifies ONLY for the talent signed in on that browser; signed out → login (in the link's
+  `locale`) → back to the link → verified; a bare click verifies nothing; another talent → refused. Links last
+  24 h (`auth.verification.expire` = 1440).
+- **Google:** the first link to an account with a password rotates its remember token and emails the owner
+  (`GoogleConnectedNotice`, EN/AR, Forgot-password link). `@googlemail.com` counts as Gmail. The double-callback
+  race is settled inside `resolveGoogleTalent()` (deleted winner refused, no false ERROR log).
+- **Sessions:** `EnsureTalentSessionIsCurrent` in the whole `web` group replaces the /talent-only
+  `auth.session`; the Login listener now STORES `password_hash_talent` instead of forgetting it.
+- **Anti-spam:** resend 1/min + 5/day per talent+email; `POST /register` 5 successful sign-ups/hour per IP (failed attempts don't count; over the limit → a form error, not the 429 page).
+- **Mail:** `failed()` on both auth mails logs to `auth`; README notes the queue worker.
+- Tests that sign in two talents in one test now reset the session between them (one line each).
+
+## 2026-11-30 — Talent email verification, Google linking rules, sessions (ADR-AS)
+- **Verification:** `Talent` is `MustVerifyEmail`; registration queues `VerifyTalentEmail` (signed talent link,
+  current locale). Routes `talent.verification.{verify,notice,send}`; verify works without a session (superseded — see above). Go Live
+  422s while unverified (Live profiles untouched); banner + resend in the talent nav and on the onboarding Go
+  Live screen; password reset marks the email verified. Logic: `TalentEmailVerificationService`.
+- **Google linking:** google_id → else email only for verified, Google-managed (`@gmail.com`/`hd`) addresses on
+  verified Fama accounts without another google_id; refusals = `GoogleSignInRefused` messages. The password is
+  NEVER cleared any more. Callback: unique-violation race → sign in to the winner; any failure → login, logged
+  to `auth`.
+- **Sessions:** `auth.session` on the talent route group (superseded — see above); password change rotates the remember token and
+  re-issues the current device's cookie; `ResetTalentSessionPasswordHash` on Login.
+- Avatar import streams ≤5 MB + 1 byte (Content-Length checked first); password card help = "At least 8
+  characters." Privacy Policy: verification + linking wording, skin-shade range, Arabic hashing/feed wording.
+
+## 2026-11-30 — Google Sign-In for talents + Privacy Policy page
+- **Continue with Google** on login and register (laravel/socialite). `GET /auth/google` +
+  `/auth/google/callback` (`guest:talent,brand,admin`, outside the locale group) → `GoogleAuthController` →
+  `AccountCreationService::resolveGoogleTalent()`: by `google_id`, else by VERIFIED email (links google_id;
+  linking rules tightened and password clearing REMOVED the same day — see ADR-AS above), else a new Draft talent
+  with no password → onboarding. Unverified Google email, cancel, invalid state or a trashed account →
+  back to login with a `google_error` flash, never a 500. Migration `2026_11_30_083020`: `talents.google_id`
+  (nullable unique) + `talents.password` nullable. Env `GOOGLE_CLIENT_ID/SECRET/REDIRECT_URI`.
+- **Privacy Policy** at `/privacy-policy` and `/ar/privacy-policy` (`legal/privacy` + per-locale body
+  partials, sheet `fama-ui/css/pages/legal.css`), linked from the shared footer, indexable. Hosting
+  provider: Hetzner; no legal-name/address/governing-law/children sections (owner decision).
+- The Privacy Policy link is on EVERY page via one component `<x-privacy-link>`: fama footer, error pages,
+  public/talent/brand/admin layouts (slim footer), staff login and onboarding (no footer there).
+- **Google photo:** when Google is first connected (new account or first link) and the talent has NO photo,
+  `TalentProfileService::importGoogleAvatar()` downloads the avatar (https `*.googleusercontent.com` only, 5s
+  timeout, no redirects, UpdateAvatarRequest rules) and saves it through `updateAvatar()`. Never overwrites,
+  never re-syncs, never blocks sign-in (failures → media log). The Google URL is not stored.
+- **Password card on Edit profile** (`PUT /talent/profile/password`, throttle 6/min, `UpdatePasswordRequest`,
+  `TalentProfileService::updatePassword()`, Alpine `talentPassword` in `resources/js/ui/profile-password.js`):
+  Set password (no current) for Google-only talents, Change password (current required) otherwise; saves on its
+  own, outside the draft; google_id untouched. Privacy Policy §3 updated for both.
+- Tests: `tests/Feature/Auth/GoogleLoginTest.php`, `tests/Feature/Auth/TalentSetPasswordTest.php`,
+  `tests/Feature/PrivacyPolicyTest.php`.
+
 ## 2026-11-25 — Side bar reordered (owner note)
 - Side bar: **Profile** → Portfolio (the Edit profile page, relabelled) · Projects · View profile; **Community** →
   Feed · Activity · Credits · Notifications. The ≤1100px top bar follows: Portfolio · Projects · Feed · Activity ·

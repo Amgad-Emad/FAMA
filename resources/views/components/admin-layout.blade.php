@@ -132,6 +132,9 @@
                 </main>
             </div>
         </div>
+        <footer class="border-t border-line px-4 py-6 text-center text-xs text-subtle sm:px-8">
+            <x-privacy-link class="underline underline-offset-4 hover:text-ink" />
+        </footer>
         <x-confirm-dialog />
 
     </body>
