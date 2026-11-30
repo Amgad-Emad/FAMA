@@ -888,3 +888,63 @@
   onboarding editor — the Go Live screen links to Profile#brands. "Finish later" goes to Profile; the next
   sign-in brings them back while essentials are missing. AR copy for the new strings is pending (Arabic paused).
 
+## ADR-AS — Talent email verification + Google linking rules (2026-11-30)
+- **Status:** Accepted (owner, 2026-11-30).
+- **Context:** Google Sign-In matched existing talents by email, but talents' emails were never verified, so
+  whoever registered an address first owned it. The first version cleared the password of an unverified
+  account on link; the owner rejected that (it locks the real owner out of a working login).
+- **Decision — verification:** `Talent` implements `MustVerifyEmail`. Registration queues a signed, expiring
+  link to the TALENT route (`VerifyTalentEmail`, current locale). An unverified talent can sign in, use the
+  account and do the onboarding, but **cannot go Live** (`TalentProfileService::publish` 422 + a resend
+  banner). **Profiles already Live stay Live** — nobody is unpublished. A successful password reset proves the
+  inbox and sets `email_verified_at`. Google-created talents are verified at creation (no mail). Talents
+  can't change their email, so there is no re-verification path.
+- **Decision — the link proves the inbox, the session proves the password owner (re-review #1):** the link
+  only verifies in a browser SIGNED IN as that talent. Signed out → the login page (in the link's `locale`),
+  then back to the link after a successful login (`url.intended`, honoured ONLY for this link), which then
+  verifies. A bare click verifies nothing (mail scanners, or someone holding only the inbox). Signed in as a
+  different talent → refused (403 page), nothing verified. Links last 24 h (`auth.verification.expire` =
+  1440). Resend: 1 a minute + 5 a day per talent+email (named limiter `talent-verification-resend`); POST
+  `/register` is limited to 5 an hour per IP (`register`). Both mails are queued (`afterCommit`) and log a
+  final failure to the `auth` channel (`failed()`).
+- **Decision — Google linking (`AccountCreationService::resolveGoogleTalent`):** match `google_id` first.
+  Link by email ONLY when Google says the email is verified AND it is Google-managed (`@gmail.com`,
+  `@googlemail.com` or an `hd` Workspace claim) AND the Fama account is verified AND it has no other `google_id`. Otherwise refuse with a
+  message (unverified account → "log in with email and password, verify, then use Google"; non-Google
+  address → "log in with your email and password"; other Google account → say so). The password is **never**
+  changed or cleared. The FIRST time Google is linked to an existing talent that has a password, the remember
+  token is rotated and the owner gets `GoogleConnectedNotice` ("If you didn't set this account's password,
+  reset it now" + a Forgot-password link, in the login page's language). A double-callback race is settled
+  INSIDE the service (the unique-index violation is caught in the transaction, the winner re-read, refused
+  if it was deleted) — no false ERROR log. New-account creation is unchanged.
+- **Sessions (re-review #2/#3/#6):** ONE mechanism, `EnsureTalentSessionIsCurrent`, in the whole `web` group
+  (feed, posts, comments, likes, follows, bookmarks, reports, notifications, recognise, profile preview/embed,
+  `/talent/*`) — Laravel's AuthenticateSession logic pinned to the TALENT guard; it replaced the old
+  /talent-only `auth.session`. The session holds `password_hash_talent`, STORED on every talent Login
+  (`ResetTalentSessionPasswordHash`), so a session that never opened a talent page is still tied to its
+  password, and switching accounts in one browser replaces the hash. On a mismatch: logout + invalidated
+  session, 401 for JSON/Ajax, login redirect otherwise. Admin and brand sessions are never checked.
+  **Changing an existing password** rotates the remember token and ends the talent's other sessions on their
+  next request; the current one stays (its remember cookie is re-issued). **Setting a FIRST password on a
+  Google-only account** also rotates the remember token, but does **not** end other sessions — they were
+  proven by Google and carry no password hash to compare (a null password is skipped).
+- **Admin override (re-review #7, intended):** an admin's moderation Publish can make an UNVERIFIED talent
+  Live — the verified-email gate is the talent-side `publish()` only. A previously-Live profile that went
+  Private needs a verified email to go Live again FROM THE TALENT SIDE.
+- **Not changed (re-review #10, #12):** admin-created talents get the verification email too (intended).
+- **Accepted (third-pass review #3, #4, #5), no code change:**
+  - **#3:** a password RESET that sets the FIRST password on a Google-only account does not end that
+    talent's other (Google-proven) sessions — same as Set password on Edit profile (null password = skipped).
+  - **#4:** sessions from before this deploy that never stored `password_hash_talent` can survive the first
+    password reset after it (the middleware stores the hash on their next request instead). One-off.
+  - **#5:** a stale talent session invalidates the WHOLE browser session, so an admin or brand signed in on the
+    same browser is signed out too. Rare (staff only), and the safe direction.
+- **Client IP (third-pass #2):** `$request->ip()` is the visitor behind Cloudflare — `X-Forwarded-For` is trusted
+  only from Cloudflare's ranges (`config/cloudflare.php`), so the register/login/resend limiters key on the
+  person, not the edge server. `register` counts only SUCCESSFUL sign-ups (third-pass #6).
+- **Origin locked to Cloudflare (fourth-pass #3, deploy rule):** the trust in Cloudflare's `X-Forwarded-For` holds only
+  if the origin accepts 80/443 from Cloudflare's ranges alone (firewall, e.g. Hetzner Cloud Firewall) — otherwise a
+  request sent through another Cloudflare account to the origin IP could carry a forged client IP. See README.
+- **Consequences:** a talent who registered with a mistyped/foreign address can't go Live until fixed by
+  support. Existing unverified talents see the banner; their Live status is untouched.
+

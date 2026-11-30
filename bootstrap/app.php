@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureFeature;
+use App\Http\Middleware\EnsureTalentSessionIsCurrent;
 use App\Http\Middleware\RequireActor;
 use App\Http\Middleware\ResolveActor;
 use App\Http\Middleware\RobotsTag;
@@ -40,9 +41,25 @@ return Application::configure(basePath: dirname(__DIR__))
             return $isAdminArea ? route('admin.login') : route('login');
         });
 
+        // Real client IP behind Cloudflare: trust X-Forwarded-For ONLY from
+        // Cloudflare's published edge ranges (config/cloudflare.php — read
+        // directly, the config repository isn't loaded yet). Any other peer
+        // keeps its own REMOTE_ADDR, so a spoofed header is ignored; if nginx
+        // already set real_ip, no range matches and REMOTE_ADDR is used.
+        $cloudflare = require __DIR__.'/../config/cloudflare.php';
+        $middleware->trustProxies(
+            at: [...$cloudflare['ipv4'], ...$cloudflare['ipv6']],
+            headers: Request::HEADER_X_FORWARDED_FOR,
+        );
+
         // Search: every web response that must stay out of search says so in a
         // header too (ADR-AO, App\Support\Seo::requestIndexable()).
         $middleware->appendToGroup('web', RobotsTag::class);
+
+        // A talent password reset/change ends that talent's OTHER sessions on
+        // every web route, not only /talent/* (ADR-AS). Talent guard only —
+        // admin and brand sessions are never checked.
+        $middleware->appendToGroup('web', EnsureTalentSessionIsCurrent::class);
 
         // mcamara/laravel-localization route middleware aliases (the package
         // does not register them itself). Applied to the locale route group in

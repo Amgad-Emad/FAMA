@@ -8,6 +8,7 @@ use App\Http\Requests\Talent\UpdateAvatarRequest;
 use App\Http\Requests\Talent\UpdateCoreProfileRequest;
 use App\Http\Requests\Talent\UpdateExperienceRequest;
 use App\Http\Requests\Talent\UpdateNowRequest;
+use App\Http\Requests\Talent\UpdatePasswordRequest;
 use App\Http\Requests\Talent\UpdatePracticeRequest;
 use App\Http\Requests\Talent\UpdatePricingRateRequest;
 use App\Http\Requests\Talent\UpdateSectionOrderRequest;
@@ -33,6 +34,7 @@ use App\Support\PracticeFields;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 use InvalidArgumentException;
 
@@ -291,6 +293,32 @@ class ProfileEditorController extends TalentController
         $talent = $this->profile->updateAvatar($this->talent(), $request->file('avatar'));
 
         return response()->success(['avatar_url' => $talent->avatar_url], __('Profile image updated.'));
+    }
+
+    /**
+     * Set (Google-only account) or change the password. Independent of Google:
+     * google_id is untouched, so both sign-in methods keep working.
+     *
+     * Sessions (ADR-AS): the service rotates the remember token, so "remember
+     * me" cookies on other devices stop working. CHANGING an existing password
+     * also ends the OTHER sessions on their next request, on any page
+     * (EnsureTalentSessionIsCurrent). Setting a FIRST password on a Google-only
+     * account does NOT end other sessions — they were proven by Google and had
+     * no password hash to compare. THIS session stays in (the middleware
+     * re-stores the new hash after this response) and a remembered device gets
+     * a fresh remember cookie.
+     */
+    public function updatePassword(UpdatePasswordRequest $request): JsonResponse
+    {
+        $wasSet = $request->hasPassword();
+        $talent = $this->profile->updatePassword($this->talent(), $request->validated('password'));
+
+        $guard = Auth::guard('talent');
+        if ($request->cookies->has($guard->getRecallerName())) {
+            $guard->login($talent, remember: true);
+        }
+
+        return response()->success(['has_password' => true], $wasSet ? __('Password changed.') : __('Password set.'));
     }
 
     /**

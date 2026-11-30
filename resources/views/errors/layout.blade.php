@@ -65,6 +65,7 @@
         <div class="fx-wrap"><div class="fx-in">
             <img src="{{ asset('fama-ui/img/fama-logo-tight.svg') }}" alt="Fama">
             <span>© {{ date('Y') }} {{ __('Fama') }}. {{ __('Where creative talent gets seen.') }}</span>
+            <x-privacy-link class="fx-foot-link" />
         </div></div>
     </footer>
 </body>

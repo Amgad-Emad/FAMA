@@ -75,6 +75,8 @@ it('serves the Activity Saved list as canonical post cards', function () {
         ->and($rows[0]['html'])->toContain('aria-pressed="true"'); // the viewer's save state rides along
 
     // An empty list still answers (no eager-load on a plain collection).
+    // A different talent = a different session (EnsureTalentSessionIsCurrent ties a session to one account's password).
+    $this->flushSession();
     $this->actingAs(Talent::factory()->create(), 'talent')
         ->getJson(route('talent.feed.collection.data', ['mode' => 'saved', 'format' => 'html']))
         ->assertOk()->assertJsonCount(0, 'data');

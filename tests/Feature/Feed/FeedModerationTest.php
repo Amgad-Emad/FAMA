@@ -79,6 +79,8 @@ it('auto-hides a post at the open-report threshold and flags it in the queue', f
     $post = Post::factory()->create();
 
     Talent::factory()->count(3)->create()->each(function ($reporter, $i) use ($post) {
+        // A different talent = a different session (EnsureTalentSessionIsCurrent ties a session to one account's password).
+        $this->flushSession();
         $this->actingAs($reporter, 'talent')
             ->postJson("/posts/{$post->id}/report", ['reason' => 'spam'])
             ->assertCreated();

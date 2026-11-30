@@ -25,6 +25,7 @@
             <span class="label">{{ __('Join Fama') }}</span>
             <h2 class="h2">{{ __('Create your account') }}</h2>
             <p class="sub">{{ __('Your profile goes live at its own link straight away. Complete it and it’s listed in the Creatives Index, where brands search.') }}</p>
+            @include('auth.partials.google-button', ['label' => __('Sign up with Google')])
             <form id="form" method="POST" action="{{ route('register') }}" novalidate
                   x-data="famaAuthForm({ type: @js($type), errors: {{ \Illuminate\Support\Js::from($serverErrors) }}, checks: [
                       { field: 'name', rule: 'required', message: @js(__('Add your full name.')) },

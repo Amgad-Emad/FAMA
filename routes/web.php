@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Admin\Auth\AdminLoginController;
+use App\Http\Controllers\Auth\GoogleAuthController;
+use App\Http\Controllers\Auth\TalentEmailVerificationController;
 use App\Http\Controllers\Brand\TalentMessageController;
 use App\Http\Controllers\BrandDiscoveryController;
 use App\Http\Controllers\BrandMessageController;
@@ -42,6 +44,26 @@ Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('seo.sitemap
 Route::get('/sitemaps/{file}.xml', [SeoController::class, 'sitemapFile'])
     ->where('file', '[a-z]+(-[0-9]+)?')->name('seo.sitemap.file');
 Route::get('/llms.txt', [SeoController::class, 'llms'])->name('seo.llms');
+
+/*
+| Google Sign-In for talents — OUTSIDE the locale group so the callback has ONE
+| address that matches the redirect URI registered with Google exactly.
+| `guest:talent,brand,admin` (never plain `guest`, which checks only the default
+| admin guard).
+*/
+Route::middleware('guest:talent,brand,admin')->group(function () {
+    Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->name('auth.google.redirect');
+    Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
+});
+
+/*
+| Talent email verification link (ADR-AS) — outside the locale group so the
+| signed URL never meets a locale redirect. The signature (with expiry) + the
+| email hash prove the inbox; it only verifies when signed in as THAT talent
+| (signed out → login → back here; another talent → refused).
+*/
+Route::get('/talent/email/verify/{id}/{hash}', [TalentEmailVerificationController::class, 'verify'])
+    ->whereNumber('id')->middleware(['signed', 'throttle:6,1'])->name('talent.verification.verify');
 
 Route::group([
     'prefix' => LaravelLocalization::setLocale(),
@@ -88,6 +110,8 @@ Route::group([
     Route::middleware(['auth:brand', 'feature:brands'])->prefix('brand')->name('brand.')
         ->group(base_path('routes/brand.php'));
 
+    // Old talent sessions end site-wide after a password change through
+    // EnsureTalentSessionIsCurrent in the `web` group (ADR-AS) — not here.
     Route::middleware('auth:talent')->prefix('talent')->name('talent.')
         ->group(base_path('routes/talent.php'));
 
@@ -106,6 +130,11 @@ Route::group([
     // --- Public feed (Phase 5) — guests read everything (ADR-F8). MUST sit
     //     before the /{slug} talent catch-all so /feed and /posts resolve. ---
     require __DIR__.'/feed.php';
+
+    // --- Privacy Policy (public, both locales: /privacy-policy and
+    //     /ar/privacy-policy). Required by Google's OAuth consent screen and
+    //     linked from the shared footer. Before the /{slug} catch-all. ---
+    Route::view('/privacy-policy', 'legal.privacy')->name('privacy');
 
     // --- Location drop lists (City options per country; static, public) ---
     Route::get('/locations/{country}/cities', [LocationController::class, 'cities'])

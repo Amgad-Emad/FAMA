@@ -103,6 +103,7 @@
                 <span class="font-mono text-[11px] uppercase tracking-[0.18em] text-subtle">
                     {{ __('Creative talent · Egypt-first · MENA-wide') }}
                 </span>
+                <x-privacy-link class="text-xs text-subtle underline underline-offset-4 hover:text-ink" />
             </div>
         </footer>
 

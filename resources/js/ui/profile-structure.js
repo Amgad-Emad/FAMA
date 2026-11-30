@@ -28,6 +28,7 @@ import { tr, clone, fmt, toast, ask } from './profile-helpers';
 import { PLATFORMS, socialIcon, isWeb, urlOf } from './social';
 import { listsMixin, merge } from './profile-structure-lists';
 import './profile-views';
+import './profile-password';
 import { famaGate } from './profile-gate';
 import * as FX from './practice-fields';
 import * as XP from './experience';

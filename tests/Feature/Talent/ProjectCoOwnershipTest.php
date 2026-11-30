@@ -81,6 +81,8 @@ it('refuses a talent who does not own the project', function () {
     app(ProjectCreditService::class)->add($project, ['talent_id' => $pending->id, 'talent_type_id' => $pending->talentTypes()->first()->id, 'role' => 'Stylist']);
 
     foreach ([$pending, $stranger] as $who) {
+        // A different talent = a different session (EnsureTalentSessionIsCurrent ties a session to one account's password).
+        $this->flushSession();
         $this->actingAs($who, 'talent')->get(route('talent.projects.edit', $project))->assertForbidden();
         $this->actingAs($who, 'talent')->patchJson(route('talent.projects.update', $project), [
             'title' => ['en' => 'Hijack'], 'skill_ids' => [$owner->talentTypes()->first()->id],
@@ -161,6 +163,8 @@ it('refuses to delete while other owners exist', function () {
     coAccept($project, $peer);
 
     foreach ([$owner, $peer] as $who) {
+        // A different talent = a different session (EnsureTalentSessionIsCurrent ties a session to one account's password).
+        $this->flushSession();
         $this->actingAs($who, 'talent')->deleteJson(route('talent.projects.destroy', $project))
             ->assertStatus(422)
             ->assertJsonPath('message', 'This project has other owners. Leave it instead.');

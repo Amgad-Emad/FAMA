@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Http\Requests\Talent\UpdateAvatarRequest;
 use App\Models\Review;
 use App\Models\Talent;
 use App\States\Review\Approved;
@@ -10,6 +11,11 @@ use App\States\TalentProfile\Live;
 use App\States\TalentProfile\Unpublished;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * Orchestrates talent profile management (talent-spec workflows #10, #16–#20):
@@ -92,6 +98,111 @@ class TalentProfileService extends Service
 
             return $talent;
         }, ['talent_id' => $talent->id], channel: 'media');
+    }
+
+    /**
+     * Copy a Google profile picture into the talent's `avatar` collection —
+     * ONLY when they have no photo yet. The file goes through the same rules
+     * as a manual upload (UpdateAvatarRequest) and the same updateAvatar()
+     * pipeline (medialibrary disk, thumb conversion, completion check); the
+     * Google URL itself is never stored or hotlinked.
+     *
+     * Best effort by design: no URL, a host other than Google's avatar host
+     * over https, a slow or failed download, or a file that fails validation
+     * just returns false (logged to the media channel) — sign-in must never
+     * fail because of the photo.
+     *
+     * @return bool whether a photo was saved
+     */
+    public function importGoogleAvatar(Talent $talent, ?string $url): bool
+    {
+        if (blank($url) || $talent->getFirstMedia('avatar') !== null) {
+            return false;
+        }
+
+        $host = (string) parse_url($url, PHP_URL_HOST);
+        if (parse_url($url, PHP_URL_SCHEME) !== 'https'
+            || ! ($host === 'googleusercontent.com' || str_ends_with($host, '.googleusercontent.com'))) {
+            return false;
+        }
+
+        $path = null;
+
+        try {
+            // Google serves ~96px by default; ask for the size the thumb uses.
+            $url = preg_replace('/=s\d+-c$/', '=s400-c', $url);
+            $limit = 5 * 1024 * 1024; // the manual-upload cap (UpdateAvatarRequest max:5120)
+            $response = Http::timeout(5)->connectTimeout(3)->withoutRedirecting()
+                ->withOptions(['stream' => true])->get($url);
+
+            if (! $response->successful()) {
+                return false;
+            }
+
+            // Refuse early on a declared size, then read at most limit + 1 bytes
+            // so an undeclared or lying length can't fill memory.
+            $declared = $response->header('Content-Length');
+            if ($declared !== '' && (int) $declared > $limit) {
+                return false;
+            }
+
+            $stream = $response->toPsrResponse()->getBody();
+            $body = '';
+            while (! $stream->eof() && strlen($body) <= $limit) {
+                $body .= $stream->read(min(8192, $limit + 1 - strlen($body)));
+            }
+
+            if ($body === '' || strlen($body) > $limit) {
+                return false;
+            }
+
+            $mime = (new \finfo(FILEINFO_MIME_TYPE))->buffer($body) ?: '';
+            $extension = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'][$mime] ?? null;
+            if ($extension === null) {
+                return false;
+            }
+
+            $path = tempnam(sys_get_temp_dir(), 'gavatar');
+            file_put_contents($path, $body);
+            $file = new UploadedFile($path, 'google-avatar.'.$extension, $mime, null, true);
+
+            if (Validator::make(['avatar' => $file], (new UpdateAvatarRequest)->rules())->fails()) {
+                return false;
+            }
+
+            $this->updateAvatar($talent, $file);
+
+            return true;
+        } catch (Throwable $e) {
+            Log::channel('media')->warning('Google avatar import skipped: '.$e->getMessage(), [
+                'talent_id' => $talent->id,
+                'exception' => $e,
+            ]);
+
+            return false;
+        } finally {
+            if ($path !== null && is_file($path)) {
+                @unlink($path);
+            }
+        }
+    }
+
+    /**
+     * Set or change the talent's password (Form Request has already checked
+     * the current password when one exists). The remember token is rotated so
+     * every "remember me" cookie on other devices stops working; the caller
+     * re-issues the current device's cookie. google_id is untouched, so Google
+     * sign-in keeps working.
+     */
+    public function updatePassword(Talent $talent, string $password): Talent
+    {
+        return $this->runInTransaction(function () use ($talent, $password): Talent {
+            $talent->password = $password; // hashed by the model cast
+            $talent->setRememberToken(Str::random(60));
+            $talent->save();
+
+            return $talent;
+        }, ['talent_id' => $talent->id]);
     }
 
     /**
@@ -195,6 +306,15 @@ class TalentProfileService extends Service
 
         if ($talent->status instanceof Live) {
             return $talent;
+        }
+
+        // ADR-AS: a verified email is needed to GO Live. Checked after the
+        // already-Live return, so a profile that was Live before the rule is
+        // never pulled down or blocked.
+        if (! $talent->hasVerifiedEmail()) {
+            throw new \InvalidArgumentException(
+                __('Verify your email to go Live. Use the link we emailed you, or send a new one.')
+            );
         }
 
         $talent = $this->runInTransaction(function () use ($talent): Talent {

@@ -124,4 +124,18 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Email Verification Link Lifetime
+    |--------------------------------------------------------------------------
+    |
+    | Minutes a talent verification link works (ADR-AS). 24 hours: the mail is
+    | queued and people often open it the next day.
+    |
+    */
+
+    'verification' => [
+        'expire' => 1440,
+    ],
+
 ];

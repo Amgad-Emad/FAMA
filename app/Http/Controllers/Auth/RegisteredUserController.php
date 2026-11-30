@@ -3,11 +3,17 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\Brand;
+use App\Models\Talent;
 use App\Services\AccountCreationService;
 use App\Support\Features;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
@@ -38,6 +44,40 @@ class RegisteredUserController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        // 5 sign-ups an hour per IP — only SUCCESSFUL ones count (hit after the
+        // account exists), so typos and taken emails never lock anyone out.
+        // check → create → hit runs under a per-IP lock, so parallel requests
+        // can't all pass the check before any of them is counted.
+        $limit = RateLimiter::limiter('register')($request);
+
+        try {
+            [$account, $guard] = Cache::lock('register:'.$request->ip(), 10)
+                ->block(5, fn () => $this->createAccount($request, $limit));
+        } catch (LockTimeoutException) {
+            throw $this->limitReached($limit);
+        }
+
+        Auth::guard($guard)->login($account);
+        $request->session()->regenerate();
+        // Never honour a cross-guard intended URL (same rule as login).
+        $request->session()->forget('url.intended');
+
+        // A new talent starts the guided onboarding (ADR-AR) — five screens to a complete portfolio.
+        return $guard === 'talent' ? redirect()->route('talent.onboarding') : redirect()->route('dashboard');
+    }
+
+    /**
+     * Check the limit, validate, create the account for the chosen type and
+     * count it. Runs under the per-IP lock (see store()).
+     *
+     * @return array{0: Talent|Brand, 1: string} the account and its guard
+     *
+     * @throws ValidationException
+     */
+    private function createAccount(Request $request, Limit $limit): array
+    {
+        $this->ensureCanRegister($limit);
+
         // Brand self-registration is gated behind the `brands` feature flag: V1
         // ships talent-only, so only 'talent' is accepted when brands are off.
         $allowBrand = Features::brands();
@@ -53,21 +93,50 @@ class RegisteredUserController extends Controller
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ], $this->messages());
 
-        if ($data['account_type'] === 'brand') {
-            $account = $this->accounts->createBrand($data);
-            $guard = 'brand';
-        } else {
-            $account = $this->accounts->createTalent($data);
-            $guard = 'talent';
+        [$account, $guard] = $data['account_type'] === 'brand'
+            ? [$this->accounts->createBrand($data), 'brand']
+            : [$this->accounts->createTalent($data), 'talent'];
+
+        RateLimiter::hit($this->limiterKey($limit), $limit->decaySeconds);
+
+        return [$account, $guard];
+    }
+
+    /**
+     * Refuse a sign-up once this IP has made 5 accounts in the hour: back to
+     * the form (input kept) with a field error, not the 429 page.
+     *
+     * @throws ValidationException
+     */
+    private function ensureCanRegister(Limit $limit): void
+    {
+        if (RateLimiter::tooManyAttempts($this->limiterKey($limit), $limit->maxAttempts)) {
+            throw $this->limitReached($limit);
         }
+    }
 
-        Auth::guard($guard)->login($account);
-        $request->session()->regenerate();
-        // Never honour a cross-guard intended URL (same rule as login).
-        $request->session()->forget('url.intended');
+    /**
+     * The limit error on the form (input kept): used when the limit is reached
+     * and when the per-IP lock can't be had in time — never a 500.
+     */
+    private function limitReached(Limit $limit): ValidationException
+    {
+        $key = $this->limiterKey($limit);
 
-        // A new talent starts the guided onboarding (ADR-AR) — five screens to a complete portfolio.
-        return $guard === 'talent' ? redirect()->route('talent.onboarding') : redirect()->route('dashboard');
+        return ValidationException::withMessages([
+            'email' => __('Too many new accounts from this connection. Try again in :minutes minutes.', [
+                'minutes' => max(1, (int) ceil(RateLimiter::availableIn($key) / 60)),
+            ]),
+        ]);
+    }
+
+    /**
+     * The cache key for the named `register` limiter (AppServiceProvider) —
+     * prefixed like the throttle middleware does, so names never collide.
+     */
+    private function limiterKey(Limit $limit): string
+    {
+        return md5('register'.$limit->key);
     }
 
     /**

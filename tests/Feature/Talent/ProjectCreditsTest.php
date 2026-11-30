@@ -166,6 +166,8 @@ it('never lets the project owner answer on the collaborator’s behalf', functio
 
     expect($credit->fresh()->status->getValue())->toBe('pending');
 
+    // A different talent = a different session (EnsureTalentSessionIsCurrent ties a session to one account's password).
+    $this->flushSession();
     $this->actingAs($peer, 'talent')
         ->patchJson(route('talent.credits.respond', [$credit->id, 'accept']))
         ->assertOk();
@@ -409,6 +411,8 @@ it('lets the collaborator hide a confirmed credit from their profile, keeping it
     // Only the person named can hide it — not the project's owner.
     $this->actingAs($owner, 'talent')->patchJson(route('talent.credits.hidden', $credit), ['hidden' => true])->assertForbidden();
 
+    // A different talent = a different session (EnsureTalentSessionIsCurrent ties a session to one account's password).
+    $this->flushSession();
     $this->actingAs($peer, 'talent')->patchJson(route('talent.credits.hidden', $credit), ['hidden' => true])
         ->assertOk()->assertJsonPath('data.hidden', true);
 
@@ -437,6 +441,8 @@ it('lets a talent hide one recognition from their profile and bring it back', fu
     $other = creditTalent('Someone else');
     $this->actingAs($other, 'talent')->patchJson(route('talent.recognitions.hidden', $recognition), ['hidden' => true])->assertForbidden();
 
+    // A different talent = a different session (EnsureTalentSessionIsCurrent ties a session to one account's password).
+    $this->flushSession();
     $this->actingAs($talent, 'talent')->patchJson(route('talent.recognitions.hidden', $recognition), ['hidden' => true])->assertOk();
     auth('talent')->logout();
     $this->get('/'.$talent->slug)->assertOk()->assertDontSee('Calm under pressure, every time.');

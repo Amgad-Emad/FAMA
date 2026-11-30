@@ -4,8 +4,10 @@ namespace App\Models;
 
 use App\Feed\Actor;
 use App\Models\Concerns\HasFeedIdentity;
+use App\Services\TalentEmailVerificationService;
 use App\States\TalentProfile\TalentProfileState;
 use Database\Factories\TalentFactory;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -31,7 +33,7 @@ use Spatie\Translatable\HasTranslations;
  * uploaded asset served from the media library (accessor below). headline/bio
  * are translatable.
  */
-class Talent extends Authenticatable implements Actor, HasMedia
+class Talent extends Authenticatable implements Actor, HasMedia, MustVerifyEmail
 {
     /** @use HasFactory<TalentFactory> */
     use HasApiTokens, HasFactory, HasFeedIdentity, HasStates, HasTranslations, InteractsWithMedia, Notifiable, SoftDeletes;
@@ -49,7 +51,7 @@ class Talent extends Authenticatable implements Actor, HasMedia
      * @var list<string>
      */
     protected $fillable = [
-        'email', 'password', 'email_verified_at', 'phone', 'last_login_at', 'is_active',
+        'email', 'password', 'google_id', 'email_verified_at', 'phone', 'last_login_at', 'is_active',
         'slug', 'display_name', 'headline', 'bio', 'worldview', 'practice',
         'status', 'base_city', 'base_country', 'booking_type', 'booking_value',
         'will_travel', 'is_available', 'availability_changed_at',
@@ -63,7 +65,7 @@ class Talent extends Authenticatable implements Actor, HasMedia
      * @var list<string>
      */
     protected $hidden = [
-        'password', 'remember_token',
+        'password', 'remember_token', 'google_id',
     ];
 
     /**
@@ -99,6 +101,15 @@ class Talent extends Authenticatable implements Actor, HasMedia
             'rate_amount' => 'decimal:2',
             'status' => TalentProfileState::class,
         ];
+    }
+
+    /**
+     * Send the TALENT verification email (ADR-AS) — Laravel's default would
+     * link to Breeze's admin-only route.
+     */
+    public function sendEmailVerificationNotification(): void
+    {
+        app(TalentEmailVerificationService::class)->send($this);
     }
 
     /**

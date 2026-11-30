@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Auth\TalentEmailVerificationController;
 use App\Http\Controllers\Talent\ApplicationController;
 use App\Http\Controllers\Talent\BlockContentController;
 use App\Http\Controllers\Talent\ContractController;
@@ -44,6 +45,11 @@ Route::get('/profile', [ProfileEditorController::class, 'edit'])->name('profile.
 Route::patch('/profile', [ProfileEditorController::class, 'updateCore'])->name('profile.update');
 Route::post('/profile/avatar', [ProfileEditorController::class, 'updateAvatar'])->name('profile.avatar.update');
 Route::delete('/profile/avatar', [ProfileEditorController::class, 'removeAvatar'])->name('profile.avatar.destroy');
+// Email verification (ADR-AS): the "check your inbox" page + resend (Ajax).
+Route::get('/email/verify', [TalentEmailVerificationController::class, 'notice'])->name('verification.notice');
+Route::post('/email/verification-notification', [TalentEmailVerificationController::class, 'resend'])
+    ->middleware('throttle:talent-verification-resend')->name('verification.send');
+Route::put('/profile/password', [ProfileEditorController::class, 'updatePassword'])->middleware('throttle:6,1')->name('profile.password');
 Route::patch('/profile/pricing', [ProfileEditorController::class, 'updatePricingRate'])->name('profile.pricing')->middleware('feature:pricing');
 Route::patch('/profile/publish', [ProfileEditorController::class, 'publish'])->name('profile.publish');
 Route::get('/profile/state', [ProfileEditorController::class, 'state'])->name('profile.state');

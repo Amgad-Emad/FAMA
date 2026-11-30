@@ -43,6 +43,7 @@ class AppServiceProvider extends ServiceProvider
         $this->enforceMorphMap();
         $this->registerResponseMacros();
         $this->configureFeedRateLimiters();
+        $this->configureAuthRateLimiters();
 
         // Release feature flags (config/features.php): @feature('brands') … @endfeature
         // (and @unlessfeature) gate brand/contracts/messaging UI in the V1 release.
@@ -52,6 +53,33 @@ class AppServiceProvider extends ServiceProvider
         // to it re-ranks their rails on the next request.
         \App\Models\Talent::updated(fn ($talent) => app(\App\Services\SuggestionService::class)->forget($talent));
         \App\Models\Brand::updated(fn ($brand) => app(\App\Services\SuggestionService::class)->forget($brand));
+    }
+
+    /**
+     * Anti-spam limits for talent sign-up mail (ADR-AS). Each limit gets its
+     * own key — two limits sharing a `by` value would share one counter.
+     *  - talent-verification-resend: 1 a minute and 5 a day per talent + email.
+     *  - register: 5 successful sign-ups an hour per IP — checked and hit by
+     *    RegisteredUserController, so failed attempts never count.
+     */
+    private function configureAuthRateLimiters(): void
+    {
+        \Illuminate\Support\Facades\RateLimiter::for('talent-verification-resend', function (\Illuminate\Http\Request $request) {
+            $talent = $request->user('talent');
+            // The route sits behind auth:talent, so there is always a talent.
+            $key = $talent->getKey().'|'.\Illuminate\Support\Str::lower((string) $talent->email);
+
+            return [
+                \Illuminate\Cache\RateLimiting\Limit::perMinute(1)->by('minute:'.$key)->response(
+                    fn () => ApiResponse::error(message: __('We just sent you a link. You can ask for another one in a minute.'), status: 429)
+                ),
+                \Illuminate\Cache\RateLimiting\Limit::perDay(5)->by('day:'.$key)->response(
+                    fn () => ApiResponse::error(message: __('You’ve asked for 5 links today. Use the newest one, or try again tomorrow.'), status: 429)
+                ),
+            ];
+        });
+
+        \Illuminate\Support\Facades\RateLimiter::for('register', fn (\Illuminate\Http\Request $request) => \Illuminate\Cache\RateLimiting\Limit::perHour(5)->by('register:'.$request->ip()));
     }
 
     /**

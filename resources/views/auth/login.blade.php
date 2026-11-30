@@ -32,6 +32,7 @@
             @if (session('status'))
                 <p class="note" role="status">{{ session('status') }}</p>
             @endif
+            @include('auth.partials.google-button', ['label' => __('Log in with Google')])
             <form id="form" method="POST" action="{{ route('login') }}" novalidate
                   x-data="famaAuthForm({ errors: {{ \Illuminate\Support\Js::from($serverErrors) }}, checks: [
                       { field: 'email', rule: 'email', message: @js(__('Enter the email you signed up with.')) },

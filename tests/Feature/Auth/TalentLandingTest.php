@@ -70,5 +70,7 @@ it('still replays the visitor intent on login, whatever the landing', function (
 
 it('sends a signed-in talent from the site root by the same rule', function () {
     $this->actingAs(landingDoneTalent(), 'talent')->get('/')->assertRedirect(route('talent.projects'));
+    // A different talent = a different session (EnsureTalentSessionIsCurrent ties a session to one account's password).
+    $this->flushSession();
     $this->actingAs(Talent::factory()->create(), 'talent')->get('/')->assertRedirect(route('talent.onboarding'));
 });

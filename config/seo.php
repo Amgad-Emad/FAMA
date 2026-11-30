@@ -32,7 +32,7 @@ return [
     // an allowlist, so a new signed-in page can never leak into search.
     'indexable_routes' => [
         'home', 'feed', 'talent.public', 'talent.work', 'posts.show',
-        'login', 'register',
+        'login', 'register', 'privacy',
         'discover', 'projects.browse', 'brands.discover', 'brand.public', 'brand.project.public',
     ],
 

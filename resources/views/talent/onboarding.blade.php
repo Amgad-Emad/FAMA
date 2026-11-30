@@ -341,6 +341,7 @@
           <a class="btn btn-2" x-show="stage === 'live'" href="{{ url($talent->slug) }}" target="_blank" rel="noopener">{{ __('See your profile') }}</a>
         </div>
         <p class="err" x-show="publishError" x-cloak x-text="publishError" role="alert"></p>
+        @include('talent.partials.verify-email-notice', ['inline' => true])
 
         <ol class="ob-check">
           @foreach ($screens as $screen => $keys)
@@ -407,6 +408,7 @@
           <span class="ob-mbar" role="progressbar" :aria-valuenow="doneCount" aria-valuemin="0" :aria-valuemax="totalCount" aria-label="{{ __('Portfolio complete') }}"><i :style="`width:${Math.round(doneCount / totalCount * 100)}%`"></i></span>
           <p><b x-text="fmt(@js(__(':n of :m')), { n: doneCount, m: totalCount })"></b> <span x-text="meterNote"></span></p>
         </div>
+        <p class="obp-legal"><x-privacy-link class="fx-foot-link" /></p>
       </div>
     </aside>
   </div>

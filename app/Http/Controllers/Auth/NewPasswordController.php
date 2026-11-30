@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Auth;
 
 use App\Auth\PasswordBrokerResolver;
 use App\Http\Controllers\Controller;
+use App\Models\Talent;
+use App\Services\TalentEmailVerificationService;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -49,10 +51,16 @@ class NewPasswordController extends Controller
         $status = Password::broker($brokers->broker($account))->reset(
             $request->only('email', 'password', 'password_confirmation', 'token'),
             function ($user) use ($request) {
+                // A new remember_token signs out every remembered device.
                 $user->forceFill([
                     'password' => Hash::make($request->password),
                     'remember_token' => Str::random(60),
                 ])->save();
+
+                // ADR-AS: the reset link reached the inbox, so it is proven.
+                if ($user instanceof Talent) {
+                    app(TalentEmailVerificationService::class)->markVerified($user);
+                }
 
                 event(new PasswordReset($user));
             }

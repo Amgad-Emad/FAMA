@@ -173,3 +173,18 @@ html{scroll-behavior:smooth}
 @keyframes fx-up-pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
 @keyframes fx-up-shine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 @media (prefers-reduced-motion:reduce){.fx-up-arrow,.fx-up-check,.fx-up-bar.is-indeterminate>i::after{animation:none}.fx-up-in,.fx-up-out,.fx-up-in .fx-up-card,.fx-up-ring .fill,.fx-up-bar>i{transition:none}}
+
+/* Footer Privacy Policy link (Google OAuth requires it reachable from the homepage). */
+.fx-foot-link,.fx-foot .fx-foot-link{font-size:14px;color:var(--grey);text-decoration:underline;text-underline-offset:3px}
+.fx-foot-link:hover,.fx-foot .fx-foot-link:hover{color:var(--ink)}
+/* Onboarding has no footer: the link sits under the preview meter. */
+.obp-legal{flex:none;padding:0 var(--s4) var(--s3);background:var(--white)}
+.obp-legal .fx-foot-link{font-size:13px}
+
+/* ADR-AS verify-email notice: the nav bar's resend is a button styled like .fx-ncta; the onboarding
+   Go Live screen shows it inline (no nav there). */
+.fx-notice .fx-ncta{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0}
+.fx-notice .fx-ncta:disabled{opacity:.6;cursor:default}
+.ob-verify{display:flex;align-items:center;gap:var(--s3);flex-wrap:wrap;margin-top:var(--s4);padding:var(--s3) var(--s4);border:var(--border);border-radius:var(--s3);background:var(--cream)}
+.ob-verify p{margin:0;flex:1;min-width:200px;font-size:15px}
+.ob-verify p b{display:block}
