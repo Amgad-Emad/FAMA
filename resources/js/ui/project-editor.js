@@ -331,6 +331,20 @@ document.addEventListener('alpine:init', () => {
             this.changed('blocks');
         },
 
+        /**
+         * Take the picture out of an Image / Look block (owner, 2026-12-01) — the block goes back to its
+         * "Add an image" state, with Undo. The media item itself is detached by the next save
+         * (TalentProjectService::syncStoryMedia) and only deleted after 24 h, so Undo is always safe.
+         */
+        clearPic(b, field = 'm') {
+            const slot = SLOT[field];
+            const was = { [field]: b[field], [slot]: b[slot] };
+            b[field] = null;
+            b[slot] = null;
+            this.changed('blocks');
+            toast(this.strings.picRemoved, () => { Object.assign(b, was); this.changed('blocks'); });
+        },
+
         /** Image, look, a before or after, or one gallery picture: one picture. */
         pick(target, field, opts = {}) {
             const b = target;

@@ -43,8 +43,11 @@
         </template>
         <template x-if="b.t === 'image' && (picUrl(b.m, b.s))">
             <figure class="full"><div class="pe-frame"><div class="ph-img" :style="bg(b.m, b.s)"></div>
-                <button type="button" class="pe-pic" @click="pick(b, 'm')"><svg class="pe-i" aria-hidden="true"><use href="#e-image"/></svg><span x-text="busy(b.s) ? strings.uploading : @js(__('Replace'))"></span></button></div>
-                <figcaption><span contenteditable="true" role="textbox" data-ph="{{ __('Add a caption') }}" aria-label="{{ __('Caption') }}"
+                <span class="pe-pic-acts">
+                    <button type="button" class="pe-pic" @click="pick(b, 'm')"><svg class="pe-i" aria-hidden="true"><use href="#e-image"/></svg><span x-text="busy(b.s) ? strings.uploading : @js(__('Replace'))"></span></button>
+                    <button type="button" class="pe-pic pe-pic-rm" @click="clearPic(b, 'm')" :disabled="busy(b.s)" aria-label="{{ __('Remove the image') }}"><svg class="pe-i" aria-hidden="true"><use href="#e-trash"/></svg><span>{{ __('Remove') }}</span></button>
+                </span></div>
+                <figcaption class="pe-cap"><span contenteditable="true" role="textbox" data-ph="{{ __('Add a caption') }}" aria-label="{{ __('Caption') }}"
                       x-init="$el.textContent = b.cap || ''" @input="b.cap = plainOf($el); changed('blocks')" @keydown.enter.prevent @paste="onPaste($event)"></span></figcaption></figure>
         </template>
 
@@ -112,7 +115,10 @@
                         <button type="button" class="dot" :data-dot="k" :style="{ left: x.x + '%', top: x.y + '%' }" @keydown="onDotKey($event, x)"
                                 :aria-label="(k + 1) + '. ' + (x.n || @js(__('piece'))) + '. ' + @js(__('Arrow keys move it'))" x-text="k + 1"></button>
                     </template>
-                    <button type="button" class="pe-pic" @click="pick(b, 'm')"><svg class="pe-i" aria-hidden="true"><use href="#e-image"/></svg>{{ __('Replace photo') }}</button>
+                    <span class="pe-pic-acts">
+                        <button type="button" class="pe-pic" @click="pick(b, 'm')"><svg class="pe-i" aria-hidden="true"><use href="#e-image"/></svg>{{ __('Replace photo') }}</button>
+                        <button type="button" class="pe-pic pe-pic-rm" @click="clearPic(b, 'm')" aria-label="{{ __('Remove the photo') }}"><svg class="pe-i" aria-hidden="true"><use href="#e-trash"/></svg><span>{{ __('Remove') }}</span></button>
+                    </span>
                     <p class="pe-look-tip" x-text="touch ? @js(__('Tap the photo to add a piece · drag a number onto its piece')) : @js(__('Click the photo to add a piece · drag a number onto its piece'))"></p>
                 </figure>
                 {{-- The editing side as plain labelled fields (owner, 2026-11-30) — the page still shows the

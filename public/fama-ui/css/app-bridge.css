@@ -406,3 +406,13 @@ body .ed .story .lead,body .ed .quote{font-weight:500;letter-spacing:-.02em}
 .pe-b .look-list .pe-pieces li.on::before{background:var(--purple-dk)}
 .pe-b .pe-piece-acts button{border-radius:999px}
 .pe-b .look-list.pe-form .pe-form-add{border-radius:999px}
+
+/* Project editor — Image / Look picture actions + a readable caption (owner, 2026-12-01). Replace + Remove sit
+   together top-right; the caption is a full-width field at reading size (and the page's captions match). */
+.pe-b .pe-pic-acts{position:absolute;top:var(--s3);inset-inline-end:var(--s3);z-index:4;display:flex;gap:6px}
+.pe-b .pe-pic-acts .pe-pic{position:static}
+.pe-b .pe-pic-rm:hover{color:var(--danger,#C2362F)}
+.pe-b:hover .pe-pic-acts .pe-pic,.pe-b.is-on .pe-pic-acts .pe-pic,.pe-pic-acts .pe-pic:focus-visible{opacity:1}
+.pe-b figcaption.pe-cap{display:block;margin-top:var(--s3)}
+.pe-b figcaption.pe-cap [contenteditable]{display:block;width:100%;min-height:1.5em;font-size:15px;line-height:1.5;color:var(--ink)}
+.ed figcaption{font-size:15px}

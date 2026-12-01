@@ -2,6 +2,12 @@
 
 Notable changes to the Fama project. Newest first.
 
+## 2026-12-01 — Image/Look Remove, readable captions, tighter sign-in divider
+- Project editor: Image and Look blocks get **Remove** beside Replace (`clearPic()` — back to the empty "Add an image"
+  state, with Undo; the media item is detached on the next save and only deleted after 24 h). The image caption is a
+  full-width field at 15px, and project-page captions are 15px too (`.ed figcaption`) so the editor still matches.
+- Log in / Sign up: the gap under the "or" divider no longer doubles (`.g-or ~ form{margin-top:0}`).
+
 ## 2026-11-30 — Project editor: Results preview like the page; one focus ring on text
 - **Polish pass:** Results cards get a soft lavender "stage" for the live number (only the unfilled parts show the
   example, in light grey — class `.is-ex`, NOT `.ph`, which ds.css owns), the delete button in its corner, Number +
