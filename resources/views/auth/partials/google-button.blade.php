@@ -18,7 +18,9 @@
 <p class="g-or" aria-hidden="true"><span>{{ __('or') }}</span></p>
 <style>
     .g-btn{margin-top:var(--s5)}
-    .g-or{display:flex;align-items:center;gap:var(--s3);margin:var(--s5) 0;color:var(--grey);font-size:var(--t-meta)}
+    .g-or{display:flex;align-items:center;gap:var(--s3);margin:var(--s4) 0;color:var(--grey);font-size:var(--t-meta)}
+    /* the form's own top margin doubled the gap under "or" (2026-12-01) */
+    .g-or ~ form{margin-top:0}
     .g-or::before,.g-or::after{content:"";flex:1;border-top:var(--border)}
     .note.err{color:var(--rose-fg)}
 </style>
