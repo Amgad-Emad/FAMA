@@ -34,7 +34,16 @@
         'update' => __('Update'),
         'saving' => __('Saving…'),
         'saved' => __('Saved just now'),
-        'notSaved' => __('Not published yet'),
+        'notSaved' => __('Not saved yet'),
+        // Who can see it (ADR-AT).
+        'vis' => ['draft' => __('Draft'), 'link' => __('Link only'), 'public' => __('Published')],
+        'needHeadDraft' => __('Before you save it'),
+        'needHeadLink' => __('Before you share it'),
+        'draftSaved' => __('Saved as a draft. Only you can see it.'),
+        'linkShared' => __('Anyone with the link can see it now.'),
+        'linkAsked1' => __('Shared by link. :n is asked to confirm their credit.'),
+        'linkAskedN' => __('Shared by link. :n people are asked to confirm their credit.'),
+        'linkCopied' => __('Link copied'),
         'saveFailed' => __('Not saved — :m'),
         'untitled' => __('Untitled project'),
         'yourRole' => __('Your role'),
@@ -68,8 +77,6 @@
         'uploading' => __('Uploading…'),
         'leave' => __('You have unsaved changes.'),
         'failed' => __('Something went wrong. Try again.'),
-        'statusDraft' => __('Draft: only you can see it. Publish puts it on your profile and asks the people you credited to confirm.'),
-        'statusLive' => __('Published: it’s on your profile. Changes save as you go.'),
         'leaveTitle' => __('Leave :p?'),
         'leaveBody' => __('You stop being an owner, and it comes off your profile. The project stays for its other owners. Nobody can delete a project that still has other owners.'),
         'leaveOk' => __('Leave project'),
@@ -80,10 +87,10 @@
         'groups' => ['write' => __('Write'), 'show' => __('Show'), 'prove' => __('Prove')],
         'blocks' => [
             'text' => [__('Text'), __('A paragraph. Type / in an empty line for this menu'), 'e-text'],
-            'heading' => [__('Heading'), __('Starts a new chapter on the page'), 'e-heading'],
+            'heading' => [__('Heading'), __('Starts a new section on the page'), 'e-heading'],
             'quote' => [__('Quote'), __('Set large, with who said it'), 'e-quote'],
             'image' => [__('Image'), __('Full width. Text right after it sits beside it'), 'e-image'],
-            'gallery' => [__('Photos'), __('2 sit side by side; 4 or more become the scrolling gallery'), 'e-images'],
+            'gallery' => [__('Photos'), __('1 full width · 2 side by side · 3 one wide + two · 4+ a scrolling gallery'), 'e-images'],
             'beforeafter' => [__('Before / After'), __('One frame twice, with a line to drag'), 'e-split'],
             'look' => [__('Look with tags'), __('Numbered pieces on a photo'), 'e-tags'],
             'video' => [__('Video'), __('A YouTube or Vimeo link'), 'e-video'],
@@ -94,15 +101,23 @@
         'kinds' => ['text' => __('Text'), 'heading' => __('Heading'), 'quote' => __('Quote'), 'image' => __('Image'), 'gallery' => __('Photos'),
             'beforeafter' => __('Before / After'), 'look' => __('Look'), 'video' => __('Video'), 'embed' => __('Social post'),
             'results' => __('Results'), 'credits' => __('Credits')],
+        // The Photos block (owner, 2026-11-30): the layout line + rule chips. Rules = App\Support\ProjectStory.
         'gallery' => [
-            'none' => __('Add pictures. 4 or more become the scrolling gallery.'),
+            'title' => __('Photos · :n'),
+            'grid' => __('No headings on this page yet, so every picture in the project shares one grid, the first one big.'),
+            'empty' => __('Add pictures. They’re laid out by how many there are.'),
             'one' => __('On the page: full width.'),
             'two' => __('On the page: side by side.'),
             'three' => __('On the page: one wide, then two side by side.'),
-            'many' => __('On the page: the scrolling gallery, in this order, under the chapter name.'),
-            'title' => __('Photos · :n'),
+            'cases' => __('On the page: a gallery that scrolls sideways, titled “Gallery”.'),
+            'casesNamed' => __('On the page: a gallery that scrolls sideways, titled “:h”.'),
+            'rules' => [
+                ['k' => 'one', 'label' => __('1 · full width')],
+                ['k' => 'two', 'label' => __('2 · side by side')],
+                ['k' => 'three', 'label' => __('3 · one wide + two')],
+                ['k' => 'cases', 'label' => __('4+ · scrolling gallery')],
+            ],
         ],
-        'chapter' => __('CHAPTER'),
         'addBelow' => __('Add a block below'),
         'turnInto' => __('Turn into :k'),
         'duplicate' => __('Duplicate'),
@@ -111,6 +126,13 @@
         'paras' => __(':n paragraphs added'),
         'pieceRemoved' => __('Piece removed'),
         'picRemoved' => __('Picture removed'),
+        // Results (owner, 2026-11-30): how each number shows + a faded example for the empty preview.
+        'resultKinds' => ['number' => __('Shows as a big number'), 'percent' => __('Shows with a bar'), 'rise' => __('Shows as a rise'), 'fall' => __('Shows as a fall')],
+        'resultSamples' => [
+            ['value' => '1.2M', 'label' => __('Views on the campaign film'), 'compare' => ''],
+            ['value' => '68%', 'label' => __('Watched to the end'), 'compare' => ''],
+            ['value' => '+40%', 'label' => __('Online sales'), 'compare' => __('vs last season')],
+        ],
         'numberRemoved' => __('Number removed'),
         'lookFull' => __('A look holds up to 8 pieces.'),
         'needVisual' => __('Add a cover, or some pictures or a video'),
@@ -145,10 +167,7 @@
     $meInitials = collect(preg_split('/\s+/', trim((string) ($me->display_name ?: $me->slug))))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
 @endphp
 <x-fama.layout :title="$project ? __('Edit project') : __('New project')" :css="['project-page', 'project-editor']">
-    <x-slot:head>
-        <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
-    </x-slot:head>
+    {{-- No Newsreader serif any more (owner, 2026-11-30): the project page uses Fama's own fonts only. --}}
     <x-slot:styles>
         <link rel="stylesheet" href="{{ \App\Support\FamaAsset::url('fama-ui/css/pages/project-edit.css') }}">
     </x-slot:styles>
@@ -238,6 +257,53 @@
             <div class="grid"><article class="story pe-story" id="story">
                 @include('talent.partials.project-edit-story')
             </article></div>
+
+            {{-- Credits (owner, 2026-11-30): a FIXED section, always here whether used or not — not a block, so it
+                 can't be moved, deleted or added from the menu. Everyone on it is equal: no "Owner" label. --}}
+            <div class="grid"><section class="pe-credits" aria-labelledby="peCreditsH">
+                <h2 class="pe-credits-h" id="peCreditsH">{{ __('Credits') }}</h2>
+                <ul class="cred">
+                    <li class="pe-me"><span class="av"><template x-if="me.avatar"><img :src="me.avatar" alt=""></template><template x-if="!me.avatar"><span x-text="me.initials"></span></template></span><b x-text="me.name"></b><span class="r" x-text="form.role.en || strings.yourRole"></span></li>
+                    <template x-for="c in credits" :key="'c' + c.id">
+                        <li>
+                            <span class="av"><template x-if="c.talent?.avatar_url"><img :src="c.talent.avatar_url" alt=""></template><template x-if="!c.talent?.avatar_url"><span x-text="initials(c.name)"></span></template></span>
+                            <b x-text="c.name"></b>
+                            <span class="r" x-text="[c.role, c.skill?.name].filter(Boolean).join(' · ')"></span>
+                            <span class="st" :class="creditClass(c.status)" x-text="creditState(c)"></span>
+                            <button type="button" class="pe-x" @click="removeCredit(c)" :aria-label="@js(__('Remove')) + ' ' + c.name"><svg class="pe-i" aria-hidden="true"><use href="#e-x"/></svg></button>
+                        </li>
+                    </template>
+                    <template x-for="(d, k) in drafts" :key="d.key">
+                        <li class="pe-draft" @focusout="onDraftBlur($event, d)">
+                            <span class="av"><template x-if="d.talent?.avatar_url"><img :src="d.talent.avatar_url" alt=""></template><template x-if="!d.talent?.avatar_url"><span x-text="initials(d.name || '?')"></span></template></span>
+                            <span class="pe-cname">
+                                <input x-model="d.name" maxlength="120" placeholder="{{ __('Their name, or search Fama') }}" aria-label="{{ __('Person') }}" autocomplete="off" @input="onDraftName(d)" :data-draft="d.key">
+                                <div class="pe-menu pe-people" role="listbox" x-show="d.results.length" x-cloak>
+                                    <p>{{ __('On Fama') }}</p>
+                                    <template x-for="p in d.results" :key="p.id">
+                                        <button type="button" role="option" @mousedown.prevent="pickPerson(d, p)">
+                                            <span class="ico"><span class="av"><template x-if="p.avatar_url"><img :src="p.avatar_url" alt=""></template><template x-if="!p.avatar_url"><span x-text="initials(p.display_name)"></span></template></span></span>
+                                            <b x-text="p.display_name"></b><small dir="ltr" x-text="'@' + p.username"></small>
+                                        </button>
+                                    </template>
+                                </div>
+                            </span>
+                            <span class="r"><input x-model="d.role" maxlength="80" placeholder="{{ __('Role, e.g. Photographer') }}" aria-label="{{ __('Role') }}"></span>
+                            <span class="pe-cskill">
+                                <select x-model.number="d.talent_type_id" aria-label="{{ __('Skill') }}" @change="maybeCommit(d)">
+                                    <option value="">{{ __('Skill…') }}</option>
+                                    @foreach ($allSkills as $s)
+                                        <option value="{{ $s['id'] }}">{{ $s['name'] }}</option>
+                                    @endforeach
+                                </select>
+                                <small x-show="d.name" x-cloak x-text="draftState(d)"></small>
+                            </span>
+                            <button type="button" class="pe-x" @click="drafts.splice(k, 1)" :aria-label="@js(__('Remove')) + ' ' + (d.name || @js(__('this person')))"><svg class="pe-i" aria-hidden="true"><use href="#e-x"/></svg></button>
+                        </li>
+                    </template>
+                    <li class="pe-add-li"><button type="button" @click="addDraft()"><svg class="pe-i" aria-hidden="true"><use href="#e-plus"/></svg><b>{{ __('Credit someone') }}</b><small>{{ __('Anyone on Fama is asked to confirm; people not on Fama are listed right away') }}</small></button></li>
+                </ul>
+            </section></div>
         </main>
 
         {{-- Settings: what visitors never see --}}
@@ -254,10 +320,17 @@
             <div class="row"><div class="tog"><div><label id="peNdaL">{{ __('Keep the client confidential') }}</label><small>{{ __('The page says “Confidential client” and hides the link. For work under an NDA.') }}</small></div>
                 <button class="sw" role="switch" type="button" aria-labelledby="peNdaL" :aria-checked="(!!form.client_confidential).toString()" @click="form.client_confidential = !form.client_confidential; changed('client')"></button></div>
                 <p class="pe-warn" x-show="ndaHits" x-cloak x-text="fmt(ndaHits === 1 ? strings.ndaWarn1 : strings.ndaWarnN, { c: (form.client_name || '').trim(), n: ndaHits })"></p></div>
-            <div class="row" x-show="canFeature"><div class="tog"><div><label id="peFeatL">{{ __('Featured on your profile') }}</label><small x-text="featuredNote"></small></div>
+            {{-- Who can see it (ADR-AT): one control, three states. --}}
+            <div class="row"><span class="lbl" id="peVisL">{{ __('Who can see it') }}</span>
+                <div class="pe-vis" role="radiogroup" aria-labelledby="peVisL">
+                    @foreach (['draft' => __('Draft'), 'link' => __('Link only'), 'public' => __('Public')] as $vis => $visLabel)
+                        <button type="button" role="radio" :aria-checked="(visibility === '{{ $vis }}').toString()" :disabled="publishing || visBusy" @click="chooseVisibility('{{ $vis }}', $el)">{{ $visLabel }}</button>
+                    @endforeach
+                </div>
+                <button type="button" class="btn btn-2 pe-copy" x-show="shareUrl" x-cloak @click="copyLink()"><svg class="pe-i" aria-hidden="true"><use href="#e-link"/></svg>{{ __('Copy link') }}</button></div>
+            <div class="row" x-show="canFeature && visibility === 'public'"><div class="tog"><div><label id="peFeatL">{{ __('Featured on your profile') }}</label><small x-text="featuredNote"></small></div>
                 <button class="sw" role="switch" type="button" aria-labelledby="peFeatL" :aria-checked="featured.toString()"
                         :aria-disabled="(featuredLocked || (featured && !!id)).toString()" @click="toggleFeatured()"></button></div></div>
-            <div class="row"><label>{{ __('Status') }}</label><small x-text="id ? strings.statusLive : strings.statusDraft"></small></div>
             <template x-if="id">
                 <div class="row">
                     <template x-if="hasCoOwners"><button type="button" class="btn btn-2" @click="leaveProject()">{{ __('Leave project') }}</button></template>

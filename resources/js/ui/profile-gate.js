@@ -30,9 +30,6 @@ export function famaGate(el, opts = {}) {
     const screenOf = opts.screenOf || {};
     let lastSig = null;
 
-    // The nav's Private notice is dropped on this page (the bar says the same thing).
-    document.querySelectorAll('.fx-notice:not(.gt)').forEach((n) => n.remove());
-
     function draw() {
         const done = (s) => !!(opts.done && opts.done(s.key));
         const pub = opts.stage ? opts.stage() : 'live';

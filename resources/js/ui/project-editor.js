@@ -25,7 +25,6 @@ document.addEventListener('alpine:init', () => {
 
     let seq = 0;
     const nextKey = (p = 'k') => `${p}${++seq}`;
-    const two = (n) => String(n).padStart(2, '0');
     const WORDS = ['text', 'heading', 'quote'];
     const SLOT = { m: 's', mb: 'sb', ma: 'sa' };
     const VIDEO_RE = /^https?:\/\/([\w-]+\.)*(youtube\.com|youtu\.be|vimeo\.com)\//i;
@@ -68,6 +67,9 @@ document.addEventListener('alpine:init', () => {
         canFeature: project ? !!project.can_feature : true,
         hasCoOwners: !!project?.has_co_owners,
         featuring: false,
+        // Who can see it (ADR-AT): draft · link · public. A new project is a draft until it is created.
+        visibility: project?.visibility || 'draft',
+        visBusy: false,
         skills,
         specialities,
         allSkills,
@@ -94,10 +96,14 @@ document.addEventListener('alpine:init', () => {
         },
         originalDate: project?.occurred_on || '',
 
-        // The story. 13 Nov 2026 review: a NEW project opens with Add photos ready.
-        blocks: (project
-            ? (project.blocks?.length ? project.blocks : [{ t: 'text', v: '' }])
-            : [{ t: 'gallery', items: [] }, { t: 'text', v: '' }]).map(withKeys),
+        // The story. Owner 2026-11-30 (reverses the 13 Nov "open with Add photos"): a NEW project opens
+        // with the opening line only — Photos and every other block are added from the "+" inserter.
+        // Credits are a FIXED section under the story now (owner, 2026-11-30), never a block — any stored
+        // `credits` marker is dropped here (the page never drew it; the "Made by" band shows the team).
+        blocks: (() => {
+            const list = (project?.blocks || []).filter((b) => b.t !== 'credits');
+            return (list.length ? list : [{ t: 'text', v: '' }]).map(withKeys);
+        })(),
         media: project?.media || [],     // [{ id, url, is_video }] — everything the blocks can point at
         staged: {},                      // key → { file, url, video, busy }
         dragFrom: null,
@@ -152,7 +158,18 @@ document.addEventListener('alpine:init', () => {
 
         get monthValue() { return (this.form.occurred_on || '').slice(0, 7); },
 
-        get previewUrl() { return this.id && this.live && this.slug ? `/${this.slug}/work/${this.id}?preview=1` : ''; },
+        // Owners can open their own project page in every state (ADR-AT), even while the profile is private.
+        get previewUrl() { return this.id && this.slug ? `/${this.slug}/work/${this.id}?preview=1` : ''; },
+
+        /** The link to hand out — anyone can open it once the project is link-only or public. */
+        get shareUrl() { return this.id && this.slug && this.visibility !== 'draft' ? `${window.location.origin}/${this.slug}/work/${this.id}` : ''; },
+
+        /** The main button: Publish while it is new or a draft, otherwise Update (keeps its visibility). */
+        get mainLabel() { return !this.id || this.visibility === 'draft' ? this.strings.publish : this.strings.update; },
+
+        /** The bar's state pill. */
+        get visLabel() { return (this.strings.vis || {})[this.visibility] || this.strings.draft; },
+        get visClass() { return { draft: 'p-off', link: 'p-link', public: 'p-live' }[this.visibility] || 'p-off'; },
 
         get selectedSkills() {
             return this.form.skill_ids.map((id) => this.skills.find((s) => s.id === id)).filter(Boolean);
@@ -186,18 +203,33 @@ document.addEventListener('alpine:init', () => {
 
         kindOf(b) { return this.strings.kinds?.[b.t] || b.t; },
 
-        chapterOf(i) {
-            const n = this.blocks.slice(0, i + 1).filter((b) => b.t === 'heading').length;
-            return `${this.strings.chapter} ${two(n)}`;
+
+        /**
+         * How a Photos block will sit on the page — mirrors App\\Support\\ProjectStory:
+         * no Heading anywhere → every picture in the project shares ONE grid (first big);
+         * otherwise by count: 1 full width · 2 side by side · 3 one wide + a pair · 4+ the
+         * sideways-scrolling gallery (named after the heading right above it, else "Gallery").
+         */
+        galleryMode(b) {
+            if (!this.blocks.some((x) => x.t === 'heading')) return 'grid';
+            const n = b.items.length;
+            return n === 0 ? 'empty' : n === 1 ? 'one' : n === 2 ? 'two' : n === 3 ? 'three' : 'cases';
         },
 
-        galleryNote(n) {
+        /** The rule chips (labels from Blade). */
+        get galleryRules() { return (this.strings.gallery || {}).rules || []; },
+
+        /** One accurate line about the block's current layout. */
+        galleryNote(b, i) {
             const g = this.strings.gallery || {};
-            return n === 0 ? g.none : n === 1 ? g.one : n === 2 ? g.two : n === 3 ? g.three : g.many;
+            const mode = this.galleryMode(b);
+            if (mode !== 'cases') return g[mode] || '';
+            // A heading right above (or with one line of text between) names the gallery.
+            const h = this.blocks[i - 1]?.t === 'heading' ? this.blocks[i - 1]
+                : (this.blocks[i - 1]?.t === 'text' && this.blocks[i - 2]?.t === 'heading' ? this.blocks[i - 2] : null);
+            return h && (h.v || '').trim() ? fmt(g.casesNamed, { h: h.v.trim() }) : g.cases;
         },
 
-        /** Posts next to each other show side by side: the first of a run says so. */
-        firstEmbed(i) { return this.blocks[i]?.t === 'embed' && this.blocks[i - 1]?.t !== 'embed'; },
 
         platformOf(u) {
             u = String(u || '');
@@ -208,6 +240,15 @@ document.addEventListener('alpine:init', () => {
             u = String(u || '');
             const m = u.match(/@([\w.-]+)/) || u.match(/instagram\.com\/(?:reel\/)?([\w.-]+?)(?:-|\/|$)/);
             return (m && m[1]) || (this.platformOf(u) || 'post').toLowerCase();
+        },
+
+        /** The player URL for the editor's live preview — mirrors App\\Support\\ProjectBlocks::player (no autoplay). */
+        videoPlayer(u) {
+            u = String(u || '');
+            let m = u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{6,20})/);
+            if (m) return `https://www.youtube-nocookie.com/embed/${m[1]}?rel=0`;
+            m = u.match(/vimeo\.com\/(?:video\/)?(\d{5,12})/);
+            return m ? `https://player.vimeo.com/video/${m[1]}` : '';
         },
 
         videoHost(u) {
@@ -569,7 +610,7 @@ document.addEventListener('alpine:init', () => {
         /** The block menu (prototype MENU): Write · Show · Prove. Results / Credits once each. */
         blockMenu() {
             const labels = this.strings.blocks || {};
-            const groups = { write: WORDS, show: ['image', 'gallery', 'beforeafter', 'look', 'video', 'embed'], prove: ['results', 'credits'] };
+            const groups = { write: WORDS, show: ['image', 'gallery', 'beforeafter', 'look', 'video', 'embed'], prove: ['results'] };
             const items = [];
             Object.entries(groups).forEach(([g, types]) => {
                 const shown = types.filter((t) => !((t === 'results' || t === 'credits') && this.has(t)));
@@ -792,11 +833,31 @@ document.addEventListener('alpine:init', () => {
 
         pctOf(value) { return Math.max(0, Math.min(100, parseFloat(value) || 0)); },
 
+        /** Will this number show on the page? (a value AND what it measures — the server drops the rest) */
+        resultFilled(r) { return !!((r.value || '').trim() && (r.label || '').trim()); },
+
+        /** What a card's preview draws: the number as typed, filling any blank half from a faded example. */
+        shownResult(r, k) {
+            const samples = this.strings.resultSamples || [];
+            const ex = samples[k % (samples.length || 1)] || { value: '1.2M', label: '', compare: '' };
+            if (this.resultFilled(r)) return r;
+            return { value: (r.value || '').trim() || ex.value, label: (r.label || '').trim() || ex.label, compare: (r.compare || '').trim() || ex.compare };
+        },
+
+        /** How a number will show on the page: a big number, a bar (%), or a rise / fall (+ / −). */
+        resultKindLabel(value) {
+            if (!(value || '').trim()) return '';
+            const k = this.resultKind(value);
+            const L = this.strings.resultKinds || {};
+            if (k === 'change') return /^\s*[\-−]/.test(value) ? L.fall : L.rise;
+            return k === 'percent' ? L.percent : L.number;
+        },
+
         addResult() {
             if (this.form.results.length >= 4) return;
             this.form.results.push(resultRow());
             this.$nextTick(() => {
-                const tiles = this.$root.querySelectorAll('.pe-results .pe-item > b');
+                const tiles = this.$root.querySelectorAll('.pe-results [data-res-n]');
                 tiles[tiles.length - 1]?.focus();
             });
         },
@@ -965,11 +1026,13 @@ document.addEventListener('alpine:init', () => {
          * staged work sent, then the blocks saved with the pictures' ids) or an
          * existing one saved now.
          */
-        async publish(anchor) {
+        async publish(anchor, vis = null) {
+            // Update keeps a shared project where it is; a new or draft project goes public.
+            vis = vis || (this.id && this.visibility !== 'draft' ? this.visibility : 'public');
             const invalid = this.validate();
             const visual = !!this.coverUrl || this.hasVisual();
             if (invalid.title || invalid.skills || !visual) {
-                const items = [{ key: 'need-h', header: true, label: this.strings.needHead }];
+                const items = [{ key: 'need-h', header: true, label: vis === 'link' ? this.strings.needHeadLink : this.strings.needHead }];
                 if (invalid.title) items.push({ key: 'need-title', need: true, label: this.strings.needTitle, target: '#peTitle' });
                 if (invalid.skills) items.push({ key: 'need-skill', need: true, label: this.strings.needSkill, target: '[data-act="skadd"]' });
                 if (!visual) items.push({ key: 'need-visual', need: true, label: this.strings.needVisual, target: '.pe-cover-acts .btn' });
@@ -984,22 +1047,89 @@ document.addEventListener('alpine:init', () => {
 
             if (this.id) {
                 clearTimeout(this.saveTimer);
-                if (await this.save()) toast(this.strings.live);
-                else if (Object.keys(this.errors).length) toast(this.strings.fixFields);
+                if (!(await this.save())) {
+                    if (Object.keys(this.errors).length) toast(this.strings.fixFields);
+                    return;
+                }
+                if (vis !== this.visibility) await this.setVisibility(vis);
+                else toast(this.strings.live);
                 return;
             }
 
+            await this.create(vis);
+        },
+
+        /**
+         * Save without publishing (ADR-AT): a draft only needs a name and a skill —
+         * no picture yet. A new project is created as a draft; an existing one is
+         * saved and taken back to draft.
+         */
+        async saveDraft(anchor) {
+            const invalid = this.validate();
+            if (invalid.title || invalid.skills) {
+                const items = [{ key: 'need-h', header: true, label: this.strings.needHeadDraft }];
+                if (invalid.title) items.push({ key: 'need-title', need: true, label: this.strings.needTitle, target: '#peTitle' });
+                if (invalid.skills) items.push({ key: 'need-skill', need: true, label: this.strings.needSkill, target: '[data-act="skadd"]' });
+                this.openMenu(anchor, items, (item) => this.reveal(item.target));
+                return;
+            }
+            if (Object.keys(invalid).length) {
+                this.showErrors(invalid);
+                toast(this.strings.fixFields);
+                return;
+            }
+            if (!this.id) { await this.create('draft'); return; }
+            clearTimeout(this.saveTimer);
+            if (await this.save()) await this.setVisibility('draft');
+        },
+
+        /** The Settings control: make it a draft, link-only or public. */
+        chooseVisibility(vis, anchor) {
+            if (this.visBusy || (this.id && vis === this.visibility)) return;
+            if (vis === 'draft') return this.saveDraft(anchor);
+            return this.publish(anchor, vis);
+        },
+
+        /** Change who can see it (PATCH …/visibility — leaving draft asks the credited people). */
+        async setVisibility(vis) {
+            if (!this.id) return false;
+            this.visBusy = true;
+            try {
+                const { data, message } = await patch(`/talent/projects/${this.id}/visibility`, { visibility: vis });
+                this.visibility = data.visibility;
+                this.featured = !!data.is_featured;
+                this.featuredLocked = !!data.featured_locked;
+                this.canFeature = !!data.can_feature;
+                if (Array.isArray(data.credits)) this.credits = data.credits;
+                toast(message);
+                return true;
+            } catch (e) {
+                toast(firstError(e, this.strings.failed));
+                return false;
+            } finally {
+                this.visBusy = false;
+            }
+        },
+
+        /**
+         * Create the project (POST) as `vis` — draft, link or public — then send its
+         * staged cover, pictures and credits, and save the blocks again with the
+         * pictures' ids. A draft asks nobody: its credits wait for it to be shared.
+         */
+        async create(vis) {
             this.publishing = true;
             this.saveState = 'busy';
             this.savedText = this.strings.saving;
             try {
-                const { data } = await post('/talent/projects', this.payload());
+                const { data } = await post('/talent/projects', { ...this.payload(), visibility: vis });
                 this.id = data.id;
+                this.visibility = data.visibility || vis;
                 this.originalDate = data.occurred_on || '';
                 this.media = data.media || [];
                 this.errors = {};
                 this.featured = !!data.is_featured;
                 this.featuredLocked = !!data.featured_locked;
+                this.canFeature = !!data.can_feature;
                 window.history.replaceState(null, '', this.editUrlTemplate.replace('__ID__', data.id));
 
                 if (this.coverFile) await this.sendCover(this.coverFile);
@@ -1015,9 +1145,10 @@ document.addEventListener('alpine:init', () => {
                 this.dirty = false;
                 this.saveState = 'ok';
                 this.savedText = this.strings.saved;
-                if (asked.length === 1) toast(fmt(this.strings.publishedAsked1, { n: asked[0] }));
-                else if (asked.length > 1) toast(fmt(this.strings.publishedAskedN, { n: asked.length }));
-                else toast(this.strings.published1);
+                if (vis === 'draft') toast(this.strings.draftSaved);
+                else if (asked.length === 1) toast(fmt(vis === 'link' ? this.strings.linkAsked1 : this.strings.publishedAsked1, { n: asked[0] }));
+                else if (asked.length > 1) toast(fmt(vis === 'link' ? this.strings.linkAskedN : this.strings.publishedAskedN, { n: asked.length }));
+                else toast(vis === 'link' ? this.strings.linkShared : this.strings.published1);
             } catch (e) {
                 this.saveState = this.id ? 'ok' : 'none';
                 this.savedText = this.id ? this.strings.saved : this.strings.notSaved;
@@ -1025,6 +1156,12 @@ document.addEventListener('alpine:init', () => {
             } finally {
                 this.publishing = false;
             }
+        },
+
+        /** Copy the share link. */
+        async copyLink() {
+            if (!this.shareUrl) return;
+            try { await navigator.clipboard.writeText(this.shareUrl); toast(this.strings.linkCopied); } catch (e) { toast(this.shareUrl); }
         },
 
         onBeforeUnload(event) {
@@ -1157,7 +1294,8 @@ document.addEventListener('alpine:init', () => {
         creditState(c) {
             const s = this.strings.creditStates || {};
             if (c.status === 'accepted') return s.accepted;
-            if (c.status === 'pending') return s.pending;
+            // A draft asks nobody yet (ADR-AT): its pending credits wait for publishing.
+            if (c.status === 'pending') return this.visibility === 'draft' ? s.onPublish : s.pending;
             if (c.status === 'declined') return s.declined;
             return s.listed;
         },
@@ -1171,7 +1309,7 @@ document.addEventListener('alpine:init', () => {
         draftState(d) {
             const s = this.strings.creditStates || {};
             if (!d.talent) return s.listedDraft;
-            return this.id ? s.sending : s.onPublish;
+            return this.id && this.visibility !== 'draft' ? s.sending : s.onPublish;
         },
 
         addDraft() {

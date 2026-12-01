@@ -105,6 +105,7 @@ document.addEventListener('alpine:init', () => {
         flashTimer: null,
         badField: null,
         badNote: '',
+        linkBad: null, // index (in `links`) of the social link the server refused
         // Phones keep the bar to one row (a short title and a short button).
         narrow: window.matchMedia('(max-width:760px)').matches,
         _k: 1000,
@@ -255,8 +256,7 @@ document.addEventListener('alpine:init', () => {
         get rolesDirty() { return !!this.base && JSON.stringify(this.roles) !== JSON.stringify(this.base.roles || []); },
         /** The grouped list with a pencil per role (prototype FAMA_EXP.html). */
         xpHtml() {
-            const name = (id) => this.skills.find((s) => s.id === id)?.name ?? '';
-            return XP.html(this.roles, { edit: true, skill: (id) => tr(name(id)) });
+            return XP.html(this.roles, { edit: true });
         },
         /** A pencil in the list opens that role. */
         onExpClick(e) {
@@ -266,19 +266,14 @@ document.addEventListener('alpine:init', () => {
         /** Open the Add / Edit role dialog. */
         openRole(i) {
             this.roleAt = i;
-            const r = i == null ? { t: '', n: '', et: '', loc: this.core.base_city || '', lt: '', cur: false, sm: 0, sy: 0, em: 0, ey: 0, hl: '', sk: [] } : this.roles[i];
+            const r = i == null ? { t: '', n: '', et: '', loc: '', lt: '', cur: false, sm: 0, sy: 0, em: 0, ey: 0, hl: '', sk: [] } : this.roles[i];
             this.roleForm = clone(r);
             this.roleErrors = {};
             this.$refs.roleDlg.showModal();
-            this.$nextTick(() => this.$refs.roleTitle?.focus());
+            this.$nextTick(() => this.$refs.roleOrg?.focus());
         },
         /** Years for the start/end pickers: this year back 60. */
         get roleYears() { const y = new Date().getFullYear(); return Array.from({ length: 60 }, (_, k) => y - k); },
-        /** Toggle a skill this role used. */
-        toggleRoleSkill(id) {
-            const sk = this.roleForm.sk || [];
-            this.roleForm.sk = sk.includes(id) ? sk.filter((x) => x !== id) : sk.concat(id);
-        },
         /** Validate (title, company, start year, end after start) and put the role into the draft. */
         saveRole() {
             const r = { ...this.roleForm, t: (this.roleForm.t || '').trim(), n: (this.roleForm.n || '').trim(), loc: (this.roleForm.loc || '').trim(), hl: (this.roleForm.hl || '').trim(),
@@ -286,7 +281,7 @@ document.addEventListener('alpine:init', () => {
             if (r.cur) { r.em = 0; r.ey = 0; }
             const order = !r.cur && r.ey && r.sy && (r.ey * 12 + (r.em || 12)) < (r.sy * 12 + (r.sm || 1));
             this.roleErrors = { t: !r.t, n: !r.n, start: !r.sy ? this.S.roleNeedY : (order ? this.S.roleOrder : '') };
-            const bad = !r.t ? 'roleTitle' : !r.n ? 'roleOrg' : this.roleErrors.start ? 'roleSy' : null;
+            const bad = !r.n ? 'roleOrg' : !r.t ? 'roleTitle' : this.roleErrors.start ? 'roleSy' : null;
             if (bad) { this.$refs[bad]?.focus(); return; }
             const was = this.roleAt;
             if (was == null) this.roles.push(r); else this.roles.splice(was, 1, r);
@@ -411,6 +406,38 @@ document.addEventListener('alpine:init', () => {
             this.badField = field;
             this.badNote = firstError(e);
         },
+        /**
+         * A refused social link: find its row (the server indexes the CLEANED list —
+         * empty rows are not sent), name the platform in the message, highlight the
+         * row and take the talent there.
+         */
+        failLink(e) {
+            const errs = e.errors || {};
+            const key = Object.keys(errs).find((k) => /^handles\.\d+\./.test(k));
+            const sent = this.links.map((l, i) => i).filter((i) => String(this.links[i].handle || '').trim());
+            const at = key ? sent[+key.split('.')[1]] : undefined;
+            const msg = (key ? errs[key][0] : firstError(e)) || this.S.saveFailed;
+            this.linkBad = at ?? null;
+            this.socialError = at != null ? fmt(this.S.linkErr, { p: this.platName(this.links[at].platform), m: msg }) : msg;
+            this.badField = 'links';
+            this.badNote = this.socialError;
+            this.goBad();
+        },
+        /** Take the talent to whatever the save bar says is wrong (the bar's message is clickable). */
+        goBad() {
+            if (this.badField === 'links') {
+                this.$nextTick(() => {
+                    const f = (this.linkBad != null && document.querySelector(`#links [data-link="${this.linkBad}"]`)) || document.getElementById('social');
+                    if (!f) return;
+                    f.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                    f.focus?.({ preventScroll: true });
+                });
+                return;
+            }
+            const sec = { pricing: 'pricing' }[this.badField];
+            if (sec) { document.getElementById(sec)?.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+            if (this.badField && this.badField !== 'server') this.focusField(this.badField);
+        },
 
         /**
          * Save every dirty part through the existing endpoints, in an order that
@@ -448,14 +475,14 @@ document.addEventListener('alpine:init', () => {
                 }
                 if (d.social) {
                     this.socialError = '';
+                    this.linkBad = null;
                     try {
                         const { data } = await put('/talent/profile/social', { handles: this.cleanLinks() });
                         this.links = data.handles.map((l) => ({ platform: l.platform, handle: isWeb(l.platform) ? l.handle : String(l.handle).replace(/^@/, ''), _k: 'l' + (this._k++) }));
                         this.base.links = clone(this.links);
                     } catch (e) {
                         if (!(e instanceof ApiError)) throw e;
-                        this.socialError = firstError(e);
-                        this.fail('links', e);
+                        this.failLink(e);
                         return;
                     }
                 }
@@ -594,6 +621,7 @@ document.addEventListener('alpine:init', () => {
             this.applyState(this.base);
             this.errors = {};
             this.socialError = '';
+            this.linkBad = null;
             this.rateErrors = {};
             this.badField = null;
             this.newSkillId = null;

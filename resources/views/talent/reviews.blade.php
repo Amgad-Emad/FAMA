@@ -5,7 +5,7 @@
         <link rel="stylesheet" href="{{ \App\Support\FamaAsset::url('fama-ui/css/pages/profile-content.css') }}">
     </x-slot:styles>
     <x-slot:hero>
-        <x-fama.hero :label="__('Fill in your profile')" :title="__('Reviews')" :lead="__('Written by clients. Our team approves each one before it shows on your profile.')" />
+        <x-fama.hero :label="__('Fill in your profile')" :title="__('Reviews')" />
     </x-slot:hero>
     <main class="wrap">
         <section class="block">

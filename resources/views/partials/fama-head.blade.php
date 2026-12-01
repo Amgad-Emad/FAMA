@@ -34,5 +34,6 @@
     window.__famaFlowLabels = {};
     @if (auth('talent')->check())
     window.famaNotifUrls = @js(['unread' => route('notifications.unread'), 'list' => route('notifications'), 'read' => route('notifications.read')]);
+    window.famaPinnedNotices = {{ count(\App\Support\TalentNotices::for(auth('talent')->user())) }};
     @endif
 </script>

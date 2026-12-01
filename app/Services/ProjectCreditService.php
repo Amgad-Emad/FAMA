@@ -72,6 +72,12 @@ class ProjectCreditService extends Service
      */
     public function accept(ProjectCredit $credit): ProjectCredit
     {
+        // A draft's credits are not asked yet (ADR-AT) — nothing to confirm until it is shared.
+        $credit->loadMissing('project');
+        if ($credit->project !== null && ! $credit->project->isShared()) {
+            throw new InvalidArgumentException(__('This project isn’t published yet.'));
+        }
+
         $credit = $this->respond($credit, Accepted::class, ProjectCreditAccepted::class);
 
         $this->ensureProjectsBlock($credit);
@@ -196,6 +202,12 @@ class ProjectCreditService extends Service
 
         $credit->loadMissing(['talent', 'project.talent', 'talentType']);
 
+        // A draft asks nobody (ADR-AT): its pending credits are asked when it is
+        // shared — TalentProjectService::setVisibility() calls notifyPendingFor().
+        if ($credit->project !== null && ! $credit->project->isShared()) {
+            return;
+        }
+
         $this->guard(fn () => $credit->talent?->notify(new ProjectCreditRequested([
             'message' => ':name credited you on ":project"',
             'params' => [
@@ -205,6 +217,16 @@ class ProjectCreditService extends Service
             'url' => route('talent.credits'),
             'actor' => $this->actorPayload($credit->project?->talent),
         ])), $credit);
+    }
+
+    /**
+     * Ask every still-pending on-platform credit on a project — run POST-COMMIT
+     * when a draft is shared (ADR-AT), since nobody was asked while it was a draft.
+     */
+    public function notifyPendingFor(Project $project): void
+    {
+        $project->credits()->where('status', 'pending')->whereNotNull('talent_id')->get()
+            ->each(fn (ProjectCredit $credit) => $this->notifyRequested($credit->setRelation('project', $project)));
     }
 
     /**

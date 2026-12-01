@@ -295,11 +295,12 @@ class ProfileCompletionService extends Service
     /**
      * Projects on the talent's portfolio: owned ones plus accepted credits on
      * projects they don't own (a project owned AND credited counts once).
+     * Listed (public) only — a draft or link-only project is not on the profile (ADR-AT).
      */
     private function projectCount(Talent $talent): int
     {
-        $owned = $talent->projects()->pluck('id');
+        $owned = $talent->projects()->listed()->pluck('id');
 
-        return $owned->count() + $talent->creditedProjects()->whereNotIn('projects.id', $owned)->count();
+        return $owned->count() + $talent->creditedProjects()->listed()->whereNotIn('projects.id', $owned)->count();
     }
 }

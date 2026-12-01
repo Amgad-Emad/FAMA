@@ -89,6 +89,8 @@ class PostResource extends JsonResource
         }
 
         $project = $post->relationLoaded('project') ? $post->project : null;
+        // Taken back to draft / link-only → reads as gone: the snapshot, no link (ADR-AT).
+        $project = $project?->isListed() ? $project : null;
 
         if ($project !== null) {
             return [

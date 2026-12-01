@@ -73,7 +73,7 @@ it('groups consecutive roles at one company, newest first, with durations', func
         ->and(Experience::duration(Experience::groupMonths($groups[1]['roles'])))->toBe('3 yrs');
 });
 
-it('renders the roles on the public profile, grouped, with highlights and skills', function () {
+it('renders position, company, duration and experience on the public profile — not employment type or skills', function () {
     $talent = xpTalent();
     $talent->profileBlocks()->update(['is_visible' => true]);
     $talent->brandCollabs()->create(['brand_name' => 'Maison Nour', 'role_title' => 'Lead stylist', 'employment_type' => 'Freelance',
@@ -82,10 +82,11 @@ it('renders the roles on the public profile, grouped, with highlights and skills
 
     $this->get('/'.$talent->slug)->assertOk()
         ->assertSee('Lead stylist')
-        ->assertSee('Maison Nour · Freelance')
+        ->assertSee('Maison Nour')
+        ->assertDontSee('Maison Nour · Freelance')
         ->assertSee('Mar 2024 – Present', false)
         ->assertSee('Modest lookbook')
-        ->assertSee('Styling');
+        ->assertDontSee('xp-sk', false);
 });
 
 it('reads a row written before roles existed, with its project as the title', function () {
@@ -99,5 +100,7 @@ it('puts the role dialog on the editor', function () {
     $this->actingAs(xpTalent(), 'talent')->get(route('talent.profile.edit'))->assertOk()
         ->assertSee('openRole(null)', false)
         ->assertSee(__('I currently work here'))
+        ->assertSee(__('Position'))->assertSee(__('Duration'))
+        ->assertDontSee(__('Employment type'))->assertDontSee(__('Location type'))
         ->assertSee('xpHtml()', false);
 });

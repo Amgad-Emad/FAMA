@@ -73,7 +73,8 @@
         'sbClean' => __('All changes saved'), 'sbCleanN' => __('Your profile is up to date.'), 'sbSavedNow' => __('Saved just now'),
         'sbDirtyOneIn' => __('Unsaved changes in :name'), 'sbDirtyManyIn' => __('Unsaved changes in :n sections'), 'sbShort' => __('Unsaved changes'),
         'sbDirtyN' => __('Save to update your profile, or discard to undo them.'),
-        'sbBad' => __('Fix the highlighted field before saving'), 'sbBadN' => __('Your profile needs a display name and a valid username.'),
+        'sbBad' => __('Fix the highlighted field before saving'),
+        'linkErr' => __(':p link: :m'), 'sbBadN' => __('Your profile needs a display name and a valid username.'),
         'sbBadName' => __('Add a display name to save'), 'sbBadNameN' => __('Your profile needs one, and brands see it first.'),
         'sbNoNameN' => __('Add it back to save. Your profile stays as it is until then.'),
         'sbBadUser' => __('Fix your username to save'), 'sbBadUserN' => __('Use letters, numbers and dashes only.'),
@@ -228,8 +229,7 @@
   {{-- ═══ Core details ═══ --}}
   <section class="sec panel" id="core" :class="{ changed: dirty.core }">
     <div class="phead">
-      <div class="ptitle"><div class="hrow"><h2 class="h3x">{{ __('Core details') }}</h2><span class="dirty" x-show="dirty.core" x-cloak>{{ __('Unsaved') }}</span></div>
-        <p class="pdesc">{{ __('Your name, your address on Fama, and how you introduce yourself.') }}</p></div>
+      <div class="ptitle"><div class="hrow"><h2 class="h3x">{{ __('Core details') }}</h2><span class="dirty" x-show="dirty.core" x-cloak>{{ __('Unsaved') }}</span></div></div>
     </div>
     <div class="pbody" id="body-core">
       <div class="form">
@@ -291,8 +291,7 @@
   {{-- ═══ Availability ═══ --}}
   <section class="sec panel" id="now" :class="{ changed: dirty.now }">
     <div class="phead">
-      <div class="ptitle"><div class="hrow"><h2 class="h3x">{{ __('Availability') }}</h2><span class="dirty" x-show="dirty.now" x-cloak>{{ __('Unsaved') }}</span></div>
-        <p class="pdesc">{{ __('Tell brands if they can book you right now. It shows under your name on your profile.') }}</p></div>
+      <div class="ptitle"><div class="hrow"><h2 class="h3x">{{ __('Availability') }}</h2><span class="dirty" x-show="dirty.now" x-cloak>{{ __('Unsaved') }}</span></div></div>
     </div>
     <div class="pbody" id="body-now">
       <div class="nowprev" aria-live="polite">
@@ -315,19 +314,18 @@
   {{-- ═══ Social links ═══ --}}
   <section class="sec panel" id="social" :class="{ changed: dirty.social }">
     <div class="phead">
-      <div class="ptitle"><div class="hrow"><h2 class="h3x">{{ __('Social links') }}</h2><span class="dirty" x-show="dirty.social" x-cloak>{{ __('Unsaved') }}</span></div>
-        <p class="pdesc">{{ __('Choose the platform, then type your username. Your profile shows its icon and links to your page. Up to nine.') }}</p></div>
+      <div class="ptitle"><div class="hrow"><h2 class="h3x">{{ __('Social links') }}</h2><span class="dirty" x-show="dirty.social" x-cloak>{{ __('Unsaved') }}</span></div></div>
     </div>
     <div class="pbody" id="body-social">
       <div class="pin-card">
         <ul class="links" id="links">
           <template x-for="(l, i) in links" :key="l._k">
-            <li>
+            <li :class="{ bad: linkBad === i }">
               <button type="button" class="platbtn" @click.stop="togglePlat(i)" aria-haspopup="listbox" :aria-expanded="(platOpen === i).toString()"
                       :aria-label="@js(__('Account type: :platform. Change')).replace(':platform', platName(l.platform))">
                 <span class="ic" x-html="socialIcon(l.platform)"></span><svg class="icon caret" aria-hidden="true"><use href="#i-chev"/></svg>
               </button>
-              <span class="url" :class="{ web: isWeb(l.platform) }"><b x-show="!isWeb(l.platform)" x-text="prefix(l.platform)"></b><input class="in" :data-link="i" :value="l.handle" @input="onLinkInput(i, $event)"
+              <span class="url" :class="{ web: isWeb(l.platform) }"><b x-show="!isWeb(l.platform)" x-text="prefix(l.platform)"></b><input class="in" :data-link="i" :value="l.handle" @input="onLinkInput(i, $event)" :aria-invalid="(linkBad === i).toString()"
                      :placeholder="isWeb(l.platform) ? @js(__('Link to social profile')) : 'username'"
                      :aria-label="isWeb(l.platform) ? @js(__('Link to social profile')) : @js(__('Your :platform username')).replace(':platform', platName(l.platform))"
                      dir="ltr" autocomplete="off" autocapitalize="none" spellcheck="false"></span>
@@ -377,8 +375,7 @@
        (is_primary stays derived from position 0 — SkillsService::syncPrimaryFromOrder). ═══ --}}
   <section class="sec panel" id="skills" :class="{ changed: dirty.skills }">
     <div class="phead">
-      <div class="ptitle"><div class="hrow"><h2 class="h3x">{{ __('Skills') }}</h2><span class="dirty" x-show="dirty.skills" x-cloak>{{ __('Unsaved') }}</span></div>
-        <p class="pdesc">{{ __('Each skill is a tab on your profile. Your primary skill opens first.') }}</p></div>
+      <div class="ptitle"><div class="hrow"><h2 class="h3x">{{ __('Skills') }}</h2><span class="dirty" x-show="dirty.skills" x-cloak>{{ __('Unsaved') }}</span></div></div>
       <button class="btn btn-2" type="button" id="addSkill" @click="addSkill()" :disabled="!canAddSkill"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>{{ __('Add skill') }}</span></button>
     </div>
     <div id="skillList">
@@ -418,8 +415,7 @@
   {{-- ═══ Willing to explore ═══ --}}
   <section class="sec panel" id="explore" :class="{ 'is-off': uniBlock('interests') && !uniBlock('interests').is_visible, changed: dirty.explore }">
     <div class="phead">
-      <div class="ptitle"><div class="hrow"><h2 class="h3x">{{ __('Willing to explore') }}</h2><span class="tag tag-hidden hidtag" x-show="uniBlock('interests') && !uniBlock('interests').is_visible" x-cloak>{{ __('Hidden from your profile') }}</span><span class="dirty" x-show="dirty.explore" x-cloak>{{ __('Unsaved') }}</span></div>
-        <p class="pdesc">{{ __('Skills you\'d like to be asked about, even ones you don\'t hold yet. Up to six.') }}</p></div>
+      <div class="ptitle"><div class="hrow"><h2 class="h3x">{{ __('Willing to explore') }}</h2><span class="tag tag-hidden hidtag" x-show="uniBlock('interests') && !uniBlock('interests').is_visible" x-cloak>{{ __('Hidden from your profile') }}</span><span class="dirty" x-show="dirty.explore" x-cloak>{{ __('Unsaved') }}</span></div></div>
       <template x-if="uniBlock('interests')">
         <label class="showsw"><span>{{ __('Show on profile') }}</span><button type="button" class="switch" role="switch" :aria-checked="uniBlock('interests').is_visible.toString()" @click="toggleVisible(uniBlock('interests'))" aria-label="{{ __('Show on profile') }}: {{ __('Willing to explore') }}"><i></i></button></label>
       </template>
@@ -447,45 +443,42 @@
     </div>
   </section>
 
-  {{-- ═══ Experience — LinkedIn-style roles (ADR-AK, prototype FAMA_EXP): title, company, employment,
-       place, dates, highlights, skills. Part of the draft; the dialog only edits the draft. ═══ --}}
+  {{-- ═══ Experience — roles (ADR-AK, trimmed 2026-11-30): position, company, duration (start → end or
+       "currently"), and what you did there. Employment type, location and skills are no longer asked;
+       values already stored ride along untouched. Part of the draft; the dialog only edits the draft. ═══ --}}
   <section class="sec panel" id="brands" :class="{ 'is-off': uniBlock('brand_collabs') && !uniBlock('brand_collabs').is_visible, changed: dirty.brands }">
     <div class="phead">
-      <div class="ptitle"><div class="hrow"><h2 class="h3x">{{ __('Experience') }}</h2><span class="tag tag-hidden hidtag" x-show="uniBlock('brand_collabs') && !uniBlock('brand_collabs').is_visible" x-cloak>{{ __('Hidden from your profile') }}</span><span class="dirty" x-show="dirty.brands" x-cloak>{{ __('Unsaved') }}</span></div>
-        <p class="pdesc">{{ __('Your roles at companies and brands, newest first. It shows on your profile after your work.') }}</p></div>
+      <div class="ptitle"><div class="hrow"><h2 class="h3x">{{ __('Experience') }}</h2><span class="tag tag-hidden hidtag" x-show="uniBlock('brand_collabs') && !uniBlock('brand_collabs').is_visible" x-cloak>{{ __('Hidden from your profile') }}</span><span class="dirty" x-show="dirty.brands" x-cloak>{{ __('Unsaved') }}</span></div></div>
       <template x-if="uniBlock('brand_collabs')">
         <label class="showsw"><span>{{ __('Show on profile') }}</span><button type="button" class="switch" role="switch" :aria-checked="uniBlock('brand_collabs').is_visible.toString()" @click="toggleVisible(uniBlock('brand_collabs'))" aria-label="{{ __('Show on profile') }}: {{ __('Experience') }}"><i></i></button></label>
       </template>
-      <button class="btn btn-2" type="button" id="addBrand" @click="openRole(null)"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>{{ __('Add role') }}</span></button>
+      <button class="btn btn-2" type="button" id="addBrand" x-show="roles.some((r) => r.n || r.t)" x-cloak @click="openRole(null)"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>{{ __('Add role') }}</span></button>
     </div>
     <div class="pbody" id="body-brands">
       <div id="exp" @click="onExpClick($event)">
         <div x-show="roles.some((r) => r.n || r.t)" x-html="xpHtml()"></div>
-        <p class="empty" x-show="!roles.some((r) => r.n || r.t)">{{ __('Nothing here yet. Add the companies and brands you\'ve worked with, and your roles there.') }}</p>
+        <button type="button" class="xp-new" x-show="!roles.some((r) => r.n || r.t)" @click="openRole(null)"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>{{ __('Add a role') }}</span></button>
       </div>
     </div>
   </section>
 
-  <dialog id="dlgRole" x-ref="roleDlg" aria-labelledby="roleT" @close="$nextTick(() => (roleAt == null ? document.getElementById('addBrand') : document.querySelector(`#exp [data-edit-role='${roleAt}']`))?.focus())">
+  <dialog id="dlgRole" x-ref="roleDlg" aria-labelledby="roleT" @close="$nextTick(() => (roleAt == null ? (document.getElementById('addBrand')?.offsetParent ? document.getElementById('addBrand') : document.querySelector('#exp .xp-new')) : document.querySelector(`#exp [data-edit-role='${roleAt}']`))?.focus())">
     <form method="dialog" class="dlg role" novalidate @submit.prevent="saveRole()">
       <div class="role-h"><h2 id="roleT" x-text="roleAt == null ? @js(__('Add a role')) : @js(__('Edit role'))"></h2><button type="button" class="iconbtn plain" @click="$refs.roleDlg.close()" aria-label="{{ __('Close') }}"><svg class="icon"><use href="#i-x"/></svg></button></div>
       <div class="role-b">
-        <div class="two"><label class="f" :class="{ bad: roleErrors.t }"><span>{{ __('Job title') }}</span><input class="in" x-ref="roleTitle" x-model="roleForm.t" maxlength="80" placeholder="{{ __('Lead stylist') }}"><p class="help err" x-show="roleErrors.t" x-cloak>{{ __('Add this to save the role.') }}</p></label>
-          <label class="f" :class="{ bad: roleErrors.n }"><span>{{ __('Company or brand') }}</span><input class="in" x-ref="roleOrg" x-model="roleForm.n" maxlength="80" placeholder="Maison Nour"><p class="help err" x-show="roleErrors.n" x-cloak>{{ __('Add this to save the role.') }}</p></label></div>
-        <div class="three"><label class="f"><span>{{ __('Employment type') }}</span><select class="sel" x-model="roleForm.et"><option value="">{{ __('Please select') }}</option><template x-for="o in xpEmployment" :key="o"><option :value="o" x-text="o" :selected="roleForm.et === o"></option></template></select></label>
-          <label class="f"><span>{{ __('Location') }}</span><input class="in" x-model="roleForm.loc" maxlength="60" placeholder="{{ __('City') }}"></label>
-          <label class="f"><span>{{ __('Location type') }}</span><select class="sel" x-model="roleForm.lt"><option value="">{{ __('Please select') }}</option><template x-for="o in xpLocationTypes" :key="o"><option :value="o" x-text="o" :selected="roleForm.lt === o"></option></template></select></label></div>
-        <label class="chk"><input type="checkbox" x-model="roleForm.cur"><span>{{ __('I currently work here') }}</span></label>
-        <div class="two"><div class="f"><span class="lbl">{{ __('Start date') }}</span><div class="my">
-            <select class="sel" x-model.number="roleForm.sm" aria-label="{{ __('Start month') }}"><option value="0">{{ __('Month') }}</option><template x-for="(m, j) in xpMonths" :key="m"><option :value="j + 1" x-text="m" :selected="+roleForm.sm === j + 1"></option></template></select>
-            <select class="sel" x-ref="roleSy" x-model.number="roleForm.sy" aria-label="{{ __('Start year') }}"><option value="0">{{ __('Year') }}</option><template x-for="y in roleYears" :key="y"><option :value="y" x-text="y" :selected="+roleForm.sy === y"></option></template></select></div>
-            <p class="help err" x-show="roleErrors.start" x-cloak x-text="roleErrors.start"></p></div>
-          <div class="f" x-show="!roleForm.cur"><span class="lbl">{{ __('End date') }}</span><div class="my">
-            <select class="sel" x-model.number="roleForm.em" aria-label="{{ __('End month') }}"><option value="0">{{ __('Month') }}</option><template x-for="(m, j) in xpMonths" :key="m"><option :value="j + 1" x-text="m" :selected="+roleForm.em === j + 1"></option></template></select>
-            <select class="sel" x-model.number="roleForm.ey" aria-label="{{ __('End year') }}"><option value="0">{{ __('Year') }}</option><template x-for="y in roleYears" :key="y"><option :value="y" x-text="y" :selected="+roleForm.ey === y"></option></template></select></div></div></div>
-        <label class="f"><span><span>{{ __('Highlights') }}</span><small x-text="`${(roleForm.hl || '').length.toLocaleString('en')} / 2,000`"></small></span><textarea class="ta" x-model="roleForm.hl" maxlength="2000"></textarea><p class="help">{{ __('One per line: projects, problems you solved, or results you got.') }}</p></label>
-        <div class="f"><span class="lbl" id="rSkL">{{ __('Skills') }}</span><p class="help" style="margin:0 0 var(--s2)">{{ __('Which of your skills this role used.') }}</p>
-          <div class="specs" role="group" aria-labelledby="rSkL"><template x-for="s in skills" :key="s.id"><button type="button" class="chip" :aria-pressed="(roleForm.sk || []).includes(s.id).toString()" @click="toggleRoleSkill(s.id)" x-text="skName(s)"></button></template></div></div>
+        <div class="two"><label class="f" :class="{ bad: roleErrors.n }"><span>{{ __('Company') }}</span><input class="in" x-ref="roleOrg" x-model="roleForm.n" maxlength="80" placeholder="Maison Nour"><p class="help err" x-show="roleErrors.n" x-cloak>{{ __('Add this to save the role.') }}</p></label>
+          <label class="f" :class="{ bad: roleErrors.t }"><span>{{ __('Position') }}</span><input class="in" x-ref="roleTitle" x-model="roleForm.t" maxlength="80" placeholder="{{ __('Lead stylist') }}"><p class="help err" x-show="roleErrors.t" x-cloak>{{ __('Add this to save the role.') }}</p></label></div>
+        <div class="f"><span class="lbl">{{ __('Duration') }}</span>
+          <div class="two"><div><span class="xp-cap">{{ __('From') }}</span><div class="my">
+              <select class="sel" x-model.number="roleForm.sm" aria-label="{{ __('Start month') }}"><option value="0">{{ __('Month') }}</option><template x-for="(m, j) in xpMonths" :key="m"><option :value="j + 1" x-text="m" :selected="+roleForm.sm === j + 1"></option></template></select>
+              <select class="sel" x-ref="roleSy" x-model.number="roleForm.sy" aria-label="{{ __('Start year') }}"><option value="0">{{ __('Year') }}</option><template x-for="y in roleYears" :key="y"><option :value="y" x-text="y" :selected="+roleForm.sy === y"></option></template></select></div></div>
+            <div><span class="xp-cap">{{ __('To') }}</span><div class="my" x-show="!roleForm.cur">
+              <select class="sel" x-model.number="roleForm.em" aria-label="{{ __('End month') }}"><option value="0">{{ __('Month') }}</option><template x-for="(m, j) in xpMonths" :key="m"><option :value="j + 1" x-text="m" :selected="+roleForm.em === j + 1"></option></template></select>
+              <select class="sel" x-model.number="roleForm.ey" aria-label="{{ __('End year') }}"><option value="0">{{ __('Year') }}</option><template x-for="y in roleYears" :key="y"><option :value="y" x-text="y" :selected="+roleForm.ey === y"></option></template></select></div>
+            <p class="xp-now" x-show="roleForm.cur" x-cloak>{{ __('Present') }}</p></div></div>
+          <label class="chk"><input type="checkbox" x-model="roleForm.cur"><span>{{ __('I currently work here') }}</span></label>
+          <p class="help err" x-show="roleErrors.start" x-cloak x-text="roleErrors.start"></p></div>
+        <label class="f"><span><span>{{ __('Experience') }}</span><small x-text="`${(roleForm.hl || '').length.toLocaleString('en')} / 2,000`"></small></span><textarea class="ta" x-model="roleForm.hl" maxlength="2000" placeholder="{{ __('What you did there. One point per line.') }}"></textarea></label>
       </div>
       <div class="role-f"><button type="button" class="btn btn-text del" x-show="roleAt != null" @click="deleteRole()">{{ __('Delete role') }}</button><span></span><button type="button" class="btn btn-2" @click="$refs.roleDlg.close()">{{ __('Cancel') }}</button><button type="submit" class="btn" x-text="roleAt == null ? @js(__('Add role')) : @js(__('Update role'))"></button></div>
     </form>
@@ -495,8 +488,7 @@
   @feature('pricing')
   <section class="sec panel" id="pricing" :class="{ changed: dirty.pricing }">
     <div class="phead">
-      <div class="ptitle"><div class="hrow"><h2 class="h3x">{{ __('Pricing rate') }}</h2><span class="dirty" x-show="dirty.pricing" x-cloak>{{ __('Unsaved') }}</span></div>
-        <p class="pdesc">{{ __('An indicative rate shown on your profile. Fill all three, or leave them blank to hide it.') }}</p></div>
+      <div class="ptitle"><div class="hrow"><h2 class="h3x">{{ __('Pricing rate') }}</h2><span class="dirty" x-show="dirty.pricing" x-cloak>{{ __('Unsaved') }}</span></div></div>
     </div>
     <div class="pbody">
       <div class="three">
@@ -540,7 +532,7 @@
      ringed yellow when saving the draft would take the profile out of Live. --}}
 <div class="savebar is-away" id="savebar" :class="{ dirty: dirtyCount > 0, bad: dirtyCount > 0 && badField, risk: atRisk, 'is-away': !barShown }" :aria-hidden="(!barShown).toString()">
   <div class="in-bar">
-    <p class="msg" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span><span id="sbTitle" x-text="sbTitle">{{ __('All changes saved') }}</span><small x-text="sbNote">{{ __('Your profile is up to date.') }}</small></span></p>
+    <p class="msg" role="status" aria-live="polite" :class="{ go: dirtyCount > 0 && badField && badField !== 'server' }" @click="dirtyCount > 0 && badField && goBad()"><span class="dot" aria-hidden="true"></span><span><span id="sbTitle" x-text="sbTitle">{{ __('All changes saved') }}</span><small x-text="sbNote">{{ __('Your profile is up to date.') }}</small></span></p>
     <div class="acts" x-show="dirtyCount > 0" x-cloak>
       <button type="button" class="btn btn-2" id="sbDiscard" @click="discardAll()">{{ __('Discard') }}</button>
       <button type="button" class="btn btn-save" id="sbSave" @click="saveAll()" :disabled="saving" x-text="saving ? @js(__('Saving…')) : (narrow ? @js(__('Save')) : @js(__('Save changes')))">{{ __('Save changes') }}</button>

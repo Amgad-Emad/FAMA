@@ -161,9 +161,15 @@
           </ul>
         @endif
       </div>
-      @if ($talent->bio || $embed)<p class="ct-bio" dir="auto" data-pv="bio" @if (! $talent->bio) hidden @endif>{{ $talent->bio }}</p>@endif
+      {{-- A bio runs to 5000 characters, so it opens clamped with a Read more toggle (famaClamp — only shown when it overflows). --}}
+      @if ($talent->bio || $embed)
+        <div class="ct-clamp" x-data="famaClamp({ more: @js(__('Read more')), less: @js(__('Show less')) })">
+          <p class="ct-bio" id="ct-bio" dir="auto" data-pv="bio" x-ref="text" :class="{ 'is-clamped': !open, 'is-over': over && !open }" :style="{ maxHeight: open && full ? full + 'px' : null }" @if (! $talent->bio) hidden @endif>{{ $talent->bio }}</p>
+          <button type="button" class="ct-more" x-show="over || open" x-cloak @click="toggle()" aria-controls="ct-bio" :aria-expanded="open.toString()"><span x-text="open ? less : more"></span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        </div>
+      @endif
       {{-- 13 Nov 2026 review: the point of view is part of the person's details, so it moved up into the hero. --}}
-      @if (filled($talent->worldview) || $embed)<div class="ct-pov" @unless (filled($talent->worldview)) hidden @endunless><h2>{{ __('Point of view') }}</h2><p dir="auto" data-pv="pov">{{ $talent->worldview }}</p></div>@endif
+      @if (filled($talent->worldview) || $embed)<div class="ct-pov" @unless (filled($talent->worldview)) hidden @endunless><h2>{{ __('Point of view') }}</h2><div class="ct-clamp" x-data="famaClamp({ more: @js(__('Read more')), less: @js(__('Show less')) })"><p id="ct-pov" dir="auto" data-pv="pov" x-ref="text" :class="{ 'is-clamped': !open, 'is-over': over && !open }" :style="{ maxHeight: open && full ? full + 'px' : null }">{{ $talent->worldview }}</p><button type="button" class="ct-more" x-show="over || open" x-cloak @click="toggle()" aria-controls="ct-pov" :aria-expanded="open.toString()"><span x-text="open ? less : more"></span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div></div>@endif
       @if ($firms->isNotEmpty())
         <p class="ct-with"><span>{{ __('Worked with') }}</span> {{ $firms->take(3)->implode(', ') }}@if ($firms->count() > 3) {{ __('and :n more', ['n' => $firms->count() - 3]) }}@endif</p>
       @endif

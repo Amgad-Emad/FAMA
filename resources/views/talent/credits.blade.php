@@ -52,7 +52,6 @@
 
     <x-slot:hero>
         <x-fama.hero :label="__('What other people say about your work')" :title="__('Credits & recognitions')"
-                     :lead="__('Projects other people credited you on, and what peers say about you. Confirm a credit and the project is yours too.')"
                      photo="credits" />
     </x-slot:hero>
 

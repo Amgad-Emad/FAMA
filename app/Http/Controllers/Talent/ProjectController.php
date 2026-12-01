@@ -7,6 +7,7 @@ use App\Http\Requests\Talent\StoreProjectMediaRequest;
 use App\Http\Requests\Talent\StoreProjectRequest;
 use App\Http\Requests\Talent\UpdateProjectCoverRequest;
 use App\Http\Requests\Talent\UpdateProjectRequest;
+use App\Http\Requests\Talent\UpdateProjectVisibilityRequest;
 use App\Http\Resources\TalentProjectResource;
 use App\Models\Project;
 use App\Models\Speciality;
@@ -117,13 +118,14 @@ class ProjectController extends TalentController
             array_map('intval', $data['speciality_ids'] ?? []),
         );
 
-        if ($data['featured'] ?? false) {
+        // Only a listed project can be the cover (ADR-AT) — a draft's flag waits for nothing.
+        if (($data['featured'] ?? false) && $project->isListed()) {
             $this->featured->feature($this->talent(), $project);
         }
 
         return response()->success(
             $this->present($project),
-            __('Project added.'),
+            $project->isListed() ? __('Project added.') : __('Saved as a draft. Only you can see it.'),
             meta: ['counts' => $this->counts()],
             status: 201,
         );
@@ -140,7 +142,8 @@ class ProjectController extends TalentController
         $data = $request->validated();
         $project = $this->projects->update(
             $project,
-            collect($data)->except(['skill_ids', 'speciality_ids', 'featured'])->all(),
+            // Visibility never rides the autosave — it changes only through visibility() (ADR-AT).
+            collect($data)->except(['skill_ids', 'speciality_ids', 'featured', 'visibility'])->all(),
             array_map('intval', $data['skill_ids']),
             // Absent means "leave the picks alone"; present-but-empty clears them.
             array_key_exists('speciality_ids', $data) ? array_map('intval', $data['speciality_ids']) : null,
@@ -181,6 +184,26 @@ class ProjectController extends TalentController
         return response()->success(
             ['featured_id' => (int) $project->getKey()],
             __('Featured on your profile.'),
+        );
+    }
+
+    /**
+     * Change who can see a project (ADR-AT): draft · link only · public. The
+     * rules (credits asked on leaving draft, featured pick, completion) live in
+     * TalentProjectService::setVisibility().
+     */
+    public function visibility(UpdateProjectVisibilityRequest $request, Project $project): JsonResponse
+    {
+        $project = $this->projects->setVisibility($project, $request->validated('visibility'));
+
+        return response()->success(
+            $this->present($project),
+            match ($project->visibility) {
+                Project::DRAFT => __('Saved as a draft. Only you can see it.'),
+                Project::LINK => __('Anyone with the link can see it now.'),
+                default => __('Published to your profile.'),
+            },
+            meta: ['counts' => $this->counts()],
         );
     }
 
@@ -307,11 +330,12 @@ class ProjectController extends TalentController
     {
         $talent = $this->talent();
         $featuredId = $this->featured->featuredId($talent);
-        $only = $talent->projects()->count() === 1;
+        // Only LISTED projects take part in featuring (ADR-AT).
+        $only = $talent->projects()->listed()->count() === 1;
 
         return array_map(fn (array $row) => $row + [
             'is_featured' => (int) $row['id'] === $featuredId,
-            'can_feature' => (int) $row['home_owner_id'] === (int) $talent->getKey(),
+            'can_feature' => (int) $row['home_owner_id'] === (int) $talent->getKey() && ($row['visibility'] ?? Project::PUBLIC) === Project::PUBLIC,
             'featured_locked' => $only && (int) $row['id'] === $featuredId,
         ], $rows);
     }

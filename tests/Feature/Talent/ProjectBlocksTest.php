@@ -170,7 +170,8 @@ it('lays a story with chapters out as the prototype does', function () {
         ->toContain('data-cases')                                     // heading + line + 4 photos = Cases
         ->toContain('<h2 class="cs-title">On set</h2>')
         ->toContain('Two evenings, forty-minute windows.')
-        ->toContain('CHAPTER 02')
+        ->toContain('<div class="ch-h"><h2>The palette</h2></div>')  // a plain section title
+        ->not->toContain('CHAPTER')                                   // no chapter numbering (owner, 2026-11-30)
         ->toContain('<div class="spread">')                           // image then text, side by side
         ->toContain('<blockquote class="quote">Stay out of its way.<cite>Omar Saleh</cite>')
         ->toContain('class="look"')->toContain('left:20%;top:30%')

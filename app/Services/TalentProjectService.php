@@ -37,7 +37,8 @@ class TalentProjectService extends Service
 
     /**
      * Create a project for the talent, tagged with the given skills, appended to
-     * the end of their ordering.
+     * the end of their ordering. `visibility` in the attributes (ADR-AT) picks
+     * draft / link / public; absent means public (the API's original contract).
      *
      * @param  array<string, mixed>  $attributes
      * @param  list<int>  $skillIds
@@ -56,6 +57,8 @@ class TalentProjectService extends Service
             $project = $talent->projects()->create($this->clean($attributes) + [
                 'position' => (int) $talent->projects()->max('position') + 1,
                 'talent_type_id' => $skillIds[0],
+                'visibility' => in_array($attributes['visibility'] ?? null, Project::VISIBILITIES, true)
+                    ? $attributes['visibility'] : Project::PUBLIC,
             ]);
 
             $this->syncSkills($project, $skillIds);
@@ -253,6 +256,39 @@ class TalentProjectService extends Service
 
             return $project->fresh(['talentTypes', 'specialities']);
         }, ['project_id' => $project->id, 'from' => $from, 'to' => $heir->getKey()]);
+    }
+
+    /**
+     * Change who can see a project (ADR-AT) — THE only writer of `visibility`.
+     *
+     * Leaving draft asks every pending on-platform credit (nobody was asked
+     * while it was a draft); any change re-checks the featured pick (only a
+     * listed project can be featured) and the profile's completion steps
+     * (only listed projects count). Notifications go POST-COMMIT.
+     */
+    public function setVisibility(Project $project, string $visibility): Project
+    {
+        if (! in_array($visibility, Project::VISIBILITIES, true)) {
+            throw new InvalidArgumentException(__('Choose draft, link only or public.'));
+        }
+
+        $wasShared = $project->isShared();
+
+        $project = $this->runInTransaction(function () use ($project, $visibility): Project {
+            $project->forceFill(['visibility' => $visibility])->save();
+
+            $home = $project->talent;
+            $this->featured()->ensure($home);
+            app(ProfileCompletionService::class)->notifyIfComplete($home);
+
+            return $project;
+        }, ['project_id' => $project->id, 'visibility' => $visibility]);
+
+        if (! $wasShared && $project->isShared()) {
+            app(ProjectCreditService::class)->notifyPendingFor($project);
+        }
+
+        return $project;
     }
 
     /** The featured-project rules (one home: FeaturedProjectService). */

@@ -73,16 +73,18 @@
                 $oSecs < 604800 => intdiv($oSecs, 86400).'d', default => intdiv($oSecs, 604800).'w',
             };
             $oText = $original->post_type === 'project_share'
-                ? ($original->project?->title ?? ($original->shared_snapshot['title']['en'] ?? __('A Project')))
+                ? (($original->project?->isListed() ? $original->project->title : null) ?? ($original->shared_snapshot['title']['en'] ?? __('A Project')))
                 : trim(preg_replace('#https?://\S+#', '', (string) $original->body));
             $oMedia = $original->post_type === 'media' ? $original->getMedia('post_media')->count() : 0;
             $oInitials = collect(preg_split('/\s+/', trim($oName)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
         }
     }
 
-    // Project share: live Project, else the frozen snapshot (ADR-F2).
+    // Project share: live Project, else the frozen snapshot (ADR-F2). A project taken
+    // back to draft or link-only reads as gone — snapshot, no link (ADR-AT).
     if ($post->post_type === 'project_share') {
         $project = $post->relationLoaded('project') ? $post->project : null;
+        $project = $project?->isListed() ? $project : null;
         $snapshot = $post->shared_snapshot ?? [];
         $projectTitle = $project?->title ?? ($snapshot['title'][app()->getLocale()] ?? $snapshot['title']['en'] ?? __('A Project'));
         $projectCover = $project?->cover_image_url ?? ($snapshot['cover_media_path'] ?? null);

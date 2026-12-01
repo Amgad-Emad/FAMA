@@ -28,7 +28,7 @@
         @include('feed.partials.lang')
     </x-slot:head>
     <x-slot:hero>
-        <x-fama.hero :label="__('Your activity')" :title="__('Notifications')" :lead="__('Mentions, credits, comments and follows, newest first.')" photo="notifications" />
+        <x-fama.hero :label="__('Your activity')" :title="__('Notifications')" photo="notifications" />
     </x-slot:hero>
 
     <main class="wrap main" x-data="famaNotifications(@js($cfg))">
@@ -41,6 +41,8 @@
                 </div>
                 <button type="button" class="btn btn-2" id="all" :disabled="counts.unread === 0" @click="readAll()"><svg class="icon" aria-hidden="true"><use href="#a-check"/></svg>{{ __('Mark all as read') }}</button>
             </div>
+            {{-- Pinned: what needs doing (Draft/Private profile, verify email) — App\Support\TalentNotices. --}}
+            <div class="npins-wrap" x-show="show !== 'mention'">@include('components.fama.partials.status-notices', ['look' => 'page'])</div>
             <div id="list" style="margin-top:var(--s6)" role="tabpanel">
                 <template x-for="g in grouped()" :key="g.label">
                     <section class="ngrp">

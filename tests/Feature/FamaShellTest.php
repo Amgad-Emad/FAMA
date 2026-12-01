@@ -57,24 +57,28 @@ it('gives visitors the top bar with Log in and Join, and no side bar', function 
         ->assertDontSee('fama-side-folded', false);
 });
 
-it('pins the Private notice while the profile is Private, except on Edit profile (ADR-AC)', function () {
-    $talent = Talent::factory()->create(['slug' => 'private-notice', 'is_published' => false]);
+it('pins the profile + email notices INSIDE the notifications, not as bars under the nav (2026-11-30)', function () {
+    $talent = Talent::factory()->create(['slug' => 'private-notice', 'is_published' => false, 'email_verified_at' => null]);
 
     $this->actingAs($talent, 'talent')->get(route('talent.projects'))
         ->assertOk()
-        ->assertSee('class="fx-notice"', false)
+        ->assertDontSee('class="fx-notice', false)
+        ->assertSee('fx-npins', false)
+        ->assertSee('data-notice="profile"', false)
+        ->assertSee('data-notice="verify"', false)
         ->assertSee('Complete your profile')
-        ->assertDontSee('under review');
+        ->assertSee('window.famaPinnedNotices = 2', false);
 
-    $this->actingAs($talent, 'talent')->get(route('talent.profile.edit'))
-        ->assertOk()
-        ->assertDontSee('class="fx-notice"', false);
+    $this->get(route('notifications.page'))->assertOk()
+        ->assertSee(__('Needs your attention'))
+        ->assertSee('data-notice="profile"', false);
 });
 
-it('shows no notice once the profile is Live', function () {
-    $talent = Talent::factory()->create(['slug' => 'live-notice', 'is_published' => true]);
+it('pins nothing once the profile is Live and the email verified', function () {
+    $talent = Talent::factory()->create(['slug' => 'live-notice', 'is_published' => true, 'email_verified_at' => now()]);
 
     $this->actingAs($talent, 'talent')->get(route('talent.projects'))
         ->assertOk()
-        ->assertDontSee('class="fx-notice"', false);
+        ->assertDontSee('data-notice=', false)
+        ->assertSee('window.famaPinnedNotices = 0', false);
 });

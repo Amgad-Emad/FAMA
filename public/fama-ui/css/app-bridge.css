@@ -188,3 +188,221 @@ html{scroll-behavior:smooth}
 .ob-verify{display:flex;align-items:center;gap:var(--s3);flex-wrap:wrap;margin-top:var(--s4);padding:var(--s3) var(--s4);border:var(--border);border-radius:var(--s3);background:var(--cream)}
 .ob-verify p{margin:0;flex:1;min-width:200px;font-size:15px}
 .ob-verify p b{display:block}
+
+/* Public profile long text (bio, point of view) — famaClamp in resources/js/ui/profile.js.
+   Collapsed: 5 lines (POV 4) fading out into the page; the pill below slides it open
+   (max-height to the measured height). The pill only shows when the text overflows. */
+.ct-clamp > p{transition:max-height .45s var(--ease,cubic-bezier(.2,.7,.2,1));overflow:hidden}
+.ct-clamp .is-clamped{max-height:7.5em}
+.ct-clamp .is-over{-webkit-mask-image:linear-gradient(to bottom,#000 50%,transparent);mask-image:linear-gradient(to bottom,#000 50%,transparent)}
+.ct-pov .ct-clamp .is-clamped{max-height:6em}
+.ct-more{display:inline-flex;align-items:center;gap:6px;margin:10px 0 0;padding:7px 12px 7px 16px;border:1px solid var(--lavender-line,#E9DAF2);border-radius:999px;background:var(--lavender,#F3EAF8);font:inherit;font-size:14px;font-weight:600;color:var(--purple-dk);cursor:pointer;transition:background .2s,border-color .2s,color .2s,transform .2s}
+.ct-more:hover{background:var(--purple-dk);border-color:var(--purple-dk);color:#fff}
+.ct-more:active{transform:scale(.97)}
+.ct-more svg{transition:transform .3s var(--ease,ease)}
+.ct-more[aria-expanded=true] svg{transform:rotate(180deg)}
+.ct-more:focus{outline:none}
+.ct-more:focus-visible{outline:2px solid var(--purple);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.ct-clamp > p,.ct-more svg{transition:none}}
+
+/* Pinned status notices (TalentNotices, 2026-11-30) — top of the bell popover + the Notifications page. */
+.fx-npins{border-bottom:var(--border);margin-bottom:var(--s2);padding-bottom:var(--s2)}
+.fx-npin{cursor:default}
+.fx-npin:hover{background:none}
+.fx-npop .fx-npin .fx-npact,.fx-npin .fx-npact{justify-self:start;margin-top:4px;padding:0;border:0;background:none;font:inherit;font-weight:600;color:var(--purple-dk);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.fx-npop .fx-npin .fx-npact:hover{color:var(--ink)}
+.fx-npact:disabled{opacity:.6;cursor:default}
+.npins-wrap{margin-top:var(--s6)}
+.npins-wrap .npins{margin-bottom:0}
+.npins .tx b{font-weight:600}
+
+/* Photo heroes (2026-11-30): the helper lead lines were removed, which used to push the action
+   buttons onto their own row under the title. Stack them explicitly so the buttons stay there. */
+.fx-hero.fx-photo .fx-hb{flex-direction:column;align-items:flex-start;justify-content:center;row-gap:24px}
+
+/* Edit profile: a social link the server refused (2026-11-30) — highlighted row, and the save bar's
+   message becomes a way to jump to it. */
+.links li.bad .url{box-shadow:0 0 0 2px var(--danger,#C2362F);border-radius:12px}
+.savebar .msg.go{cursor:pointer}
+.savebar .msg.go #sbTitle{text-decoration:underline;text-underline-offset:3px}
+
+/* Toast on Edit profile (2026-11-30): profile-structure.css lifts it 112px to clear the save bar, but the
+   bar slides away once everything is saved — so the toast floated mid-page. Sit at the normal bottom,
+   and only lift while the bar is actually on screen. (`body .toast` beats the page sheet, which loads later.) */
+body .toast{bottom:var(--s5)}
+body:has(.savebar:not(.is-away)) .toast{bottom:112px}
+
+/* Project editor — who can see it (ADR-AT, 2026-11-30): the bar's Link-only pill and the
+   Settings three-way control (Draft · Link only · Public). */
+.pe-head .pill.p-link{background:var(--lavender,#F3EAF8);color:var(--purple-dk)}
+.pe-panel .lbl{display:block;font-weight:600;margin-bottom:var(--s2)}
+.pe-vis{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;background:var(--cream);border:var(--border);border-radius:999px}
+.pe-vis button{min-height:38px;border:0;border-radius:999px;background:none;font:inherit;font-size:14px;font-weight:600;color:var(--grey);cursor:pointer;transition:background .2s,color .2s}
+.pe-vis button:hover:not(:disabled){color:var(--ink)}
+.pe-vis button[aria-checked=true]{background:var(--ink);color:var(--cream)}
+.pe-vis button:disabled{cursor:default}
+.pe-vis button:focus-visible{outline:2px solid var(--purple);outline-offset:2px}
+.pe-panel .pe-copy{margin-top:var(--s3);display:inline-flex;align-items:center;gap:var(--s2)}
+
+/* Projects list: a draft / link-only card says so on its cover. */
+.pc .vtag{position:absolute;bottom:12px;inset-inline-start:12px;z-index:2;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.04em;background:var(--ink);color:var(--cream)}
+.pc .vtag.link{background:var(--lavender,#F3EAF8);color:var(--purple-dk)}
+
+/* Dialogs open smoothly (2026-11-30): the card rises + scales in over a fading backdrop; on close it eases
+   out where the browser supports animating `display`/overlay (transition-behavior: allow-discrete) and
+   simply disappears elsewhere. Covers every native <dialog> on fama-ui pages (role, skill picker, confirm…). */
+dialog{opacity:0;transform:translateY(14px) scale(.97);
+  transition:opacity .22s ease,transform .28s cubic-bezier(.2,.8,.2,1),overlay .28s allow-discrete,display .28s allow-discrete}
+dialog[open]{opacity:1;transform:none}
+@starting-style{dialog[open]{opacity:0;transform:translateY(14px) scale(.97)}}
+dialog::backdrop{opacity:0;transition:opacity .25s ease,overlay .28s allow-discrete,display .28s allow-discrete}
+dialog[open]::backdrop{opacity:1}
+@starting-style{dialog[open]::backdrop{opacity:0}}
+@media (prefers-reduced-motion:reduce){dialog,dialog::backdrop{transition:none;transform:none}}
+
+/* Project editor quote (2026-11-30): the cite's ::before is the 32px dash, and the editor's generic
+   empty-field placeholder also used ::before — so "Who said it, and their role" was squeezed into the
+   32px dash. Keep the dash on ::before and draw the placeholder on ::after. */
+.pe-b .quote cite:empty::before{content:"";opacity:1}
+.pe-b .quote cite:empty::after{content:attr(data-ph);opacity:.45;pointer-events:none}
+
+/* Project editor chapter heading (2026-11-30): the page sets line-height:1, so descenders (p, g, y) hung below
+   the edit box and the focus outline cut through them. Editor only — the public page is unchanged. */
+.pe-b .ch-h h2[contenteditable]{line-height:1.12;padding-bottom:.08em}
+
+/* Project editor quote (2026-11-30): the quote's editable text was an inline span, so its dashed edit outline
+   followed each wrapped line (a ragged staircase). Make it a block so the outline is one clean rectangle. */
+.pe-b .quote .pe-q{display:block}
+
+/* Project page + editor use Fama's fonts only (owner, 2026-11-30): the prototype's Newsreader serif (opening
+   line, quotes, social-post heading) is replaced by the Fama UI font, so the page reads as one voice —
+   Oswald for titles/headings, Sofia Sans for everything else. `body .ed` beats project-page.css (loads later). */
+body .ed{--serif:var(--font-body,"Sofia Sans",sans-serif)}
+body .ed .story .lead,body .ed .quote{font-weight:500;letter-spacing:-.02em}
+
+/* Project editor — Look / Video / Social post blocks as plain labelled fields (owner, 2026-11-30: "not a good
+   editing experience"). The public page keeps the prototype's layout; only the editing side changed. */
+.pe-b .pe-form{display:grid;gap:var(--s4);align-content:start}
+.pe-b .pe-card{margin:var(--s4) 0;padding:var(--s5);background:var(--white,#fff);border:1px solid var(--line);border-radius:var(--radius,16px)}
+.pe-b .pe-form .lbl{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s3);font-weight:600;font-size:15px;margin:0 0 var(--s2)}
+.pe-b .pe-form .lbl small{font-weight:400;font-size:13px;color:var(--grey)}
+.pe-b .pe-form .pe-url{margin:0;min-height:48px;padding:0 var(--s4);border-radius:var(--s3)}
+.pe-b .pe-form .pe-url input{font-size:16px}
+.pe-b .pe-form .in-sm{min-height:40px;font-size:14px;padding-block:var(--s2)}
+.pe-b .pe-form-k{margin:0;font-weight:600;font-size:15px}
+.pe-b .pe-form-err{margin:calc(var(--s2) * -1) 0 0;font-size:13px;color:var(--danger,#C2362F)}
+.pe-b .pe-form-add{justify-self:start;display:inline-flex;align-items:center;gap:var(--s2)}
+/* pieces: the page's numbered circle (look-list li::before) + two stacked inputs + actions */
+.pe-b .pe-pieces li{grid-template-columns:32px minmax(0,1fr) auto;align-items:start;gap:var(--s3);padding:var(--s3) 0}
+.pe-b .pe-pieces li::before{grid-row:auto;margin-top:11px}
+.pe-b .pe-piece-f{display:grid;gap:6px}
+.pe-b .pe-piece-acts{display:flex;justify-content:flex-end;gap:2px;width:76px;margin-top:4px}
+.pe-b .pe-piece-acts button{width:36px;height:36px;border:0;border-radius:8px;background:none;color:var(--grey);display:grid;place-items:center;cursor:pointer}
+.pe-b .pe-piece-acts button:hover{background:var(--line);color:var(--ink)}
+/* the video's live preview */
+.pe-b .pe-vid{position:relative;width:100%;max-width:520px;aspect-ratio:16/9;border-radius:var(--s3);overflow:hidden;background:var(--ink)}
+.pe-b .pe-vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+/* the social post: what was recognised */
+.pe-b .pe-emb-ok{margin:0;font-size:14px;color:var(--ink)}
+.pe-b .pe-emb-ok>span{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--lavender,#F3EAF8);color:var(--purple-dk)}
+.pe-b .pe-emb-ok.bad>span{background:none;padding:0;color:var(--danger,#C2362F)}
+.pe-b .look.pe-look{align-items:start}
+
+/* Project editor — Photos block shows its real page layout (owner, 2026-11-30). galleryMode() in project-editor.js
+   picks lay-grid (no headings: one magazine grid, first big) · lay-one · lay-two · lay-three · lay-cases (4+ scroll
+   sideways) · lay-empty. The "Add pictures" tile becomes a slim row under the layout once there are pictures. */
+.pe-b .pe-gal-h{display:grid;gap:var(--s2);margin:0 0 var(--s3)}
+.pe-b .pe-gal-h p{display:flex;flex-wrap:wrap;align-items:center;gap:4px var(--s2);margin:0;font-size:14px;color:var(--grey)}
+.pe-b .pe-gal-h p b{color:var(--ink);font-weight:600}
+.pe-b .pe-gal-h .pe-i{color:var(--purple-dk)}
+.pe-b .pe-rules{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.pe-b .pe-rules li{padding:4px 10px;border-radius:999px;border:1px solid var(--line);font-size:12px;font-weight:600;color:var(--grey);background:var(--white,#fff)}
+.pe-b .pe-rules li.on{background:var(--ink);border-color:var(--ink);color:var(--cream)}
+/* shared: the layouts are grids whose tiles fill their cell */
+.pe-b .pe-strip:not(.lay-empty):not(.lay-cases){display:grid;gap:var(--s3)}
+.pe-b .pe-strip:not(.lay-empty) .pe-ph{width:auto;min-width:0}
+.pe-b .pe-strip:not(.lay-empty) .pe-ph-img{height:auto;aspect-ratio:4/5}
+.pe-b .pe-strip:not(.lay-empty) .pe-ph.add{grid-column:1/-1}
+.pe-b .pe-strip:not(.lay-empty) .pe-ph.add button{width:100%;height:56px;flex-direction:row;gap:var(--s2)}
+.pe-b .pe-strip:not(.lay-empty) .pe-ph.add small{display:none}
+.pe-b .pe-strip.lay-one{grid-template-columns:1fr}
+.pe-b .pe-strip.lay-one .pe-ph-img{aspect-ratio:16/9}
+.pe-b .pe-strip.lay-two{grid-template-columns:1fr 1fr}
+.pe-b .pe-strip.lay-three{grid-template-columns:1fr 1fr}
+.pe-b .pe-strip.lay-three .pe-ph:first-of-type{grid-column:1/-1}
+.pe-b .pe-strip.lay-three .pe-ph:first-of-type .pe-ph-img{aspect-ratio:16/9}
+.pe-b .pe-strip.lay-grid{grid-template-columns:repeat(3,1fr)}
+.pe-b .pe-strip.lay-grid .pe-ph:first-of-type{grid-column:span 2;grid-row:span 2}
+.pe-b .pe-strip.lay-grid .pe-ph:first-of-type .pe-ph-img{aspect-ratio:auto;height:calc(100% - 1.4em - var(--s2))}
+.pe-b .pe-strip.lay-grid .pe-ph-img{aspect-ratio:1}
+/* 4+: one row that scrolls sideways, in the page's rhythm of widths */
+.pe-b .pe-strip.lay-cases{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:var(--s3);scroll-snap-type:x proximity;padding-bottom:var(--s3)}
+.pe-b .pe-strip.lay-cases .pe-ph{flex:none;width:240px;scroll-snap-align:start}
+.pe-b .pe-strip.lay-cases .pe-ph:nth-of-type(5n+2),.pe-b .pe-strip.lay-cases .pe-ph:nth-of-type(5n+5){width:180px}
+.pe-b .pe-strip.lay-cases .pe-ph:nth-of-type(5n+3){width:210px}
+.pe-b .pe-strip.lay-cases .pe-ph-img{height:260px;aspect-ratio:auto}
+.pe-b .pe-strip.lay-cases .pe-ph.add{flex:none;width:180px}
+.pe-b .pe-strip.lay-cases .pe-ph.add button{width:180px;height:260px;flex-direction:column}
+.pe-b .pe-strip.lay-cases .pe-ph.add small{display:block}
+@media (max-width:760px){.pe-b .pe-strip.lay-grid{grid-template-columns:1fr 1fr}.pe-b .pe-strip.lay-two{grid-template-columns:1fr 1fr}}
+
+/* Project editor — Credits is a FIXED section under the story (owner, 2026-11-30), not a block. */
+.pe-credits{margin:var(--s7) 0 var(--s8,64px);padding-top:var(--s4);border-top:1px solid var(--ink)}
+.pe-credits-h{margin:0 0 var(--s4);font-family:var(--font-display);font-weight:600;font-size:clamp(28px,3vw,40px);line-height:1.1}
+
+/* Project editor — Results (owner, 2026-11-30): one card per number in the page's .res grid (3 across, 2×2 for
+   four). Card = a soft "stage" showing the number as visitors see it (unfilled parts light grey, from an example)
+   + compact fields beneath. No block ring for this block — the cards frame themselves. */
+.pe-b.pe-results.is-on{box-shadow:none}
+.pe-b .res.pe-res-cards{margin:var(--s4) 0;gap:var(--s4);align-items:stretch}
+.pe-b .res.pe-res-cards.four{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pe-b .res .pe-res-card{position:relative;display:flex;flex-direction:column;padding:0;border:1px solid var(--line);border-radius:20px;background:var(--white,#fff);overflow:hidden;box-shadow:0 1px 2px rgba(20,17,15,.04),0 8px 24px -18px rgba(20,17,15,.25);transition:box-shadow .2s,border-color .2s}
+.pe-b .res .pe-res-card:focus-within{border-color:color-mix(in srgb,var(--purple) 45%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--purple) 14%,transparent),0 10px 28px -18px rgba(20,17,15,.3)}
+.pe-b .pe-res-pv{position:relative;padding:var(--s5) var(--s5) var(--s4);background:linear-gradient(180deg,var(--lavender,#F3EAF8),color-mix(in srgb,var(--lavender,#F3EAF8) 35%,#fff));min-height:150px}
+.pe-b .pe-res-pv b{font-size:clamp(40px,4.2vw,60px);padding-inline-end:40px;word-break:break-word}
+.pe-b .pe-res-pv .pe-res-l{display:block;margin-top:var(--s2);font-size:15px;font-weight:500}
+.pe-b .pe-res-pv .is-ex{color:color-mix(in srgb,var(--ink) 28%,transparent)}
+.pe-b .pe-res-pv .bar{background:#fff}
+.pe-b .pe-res-tag{display:inline-block;margin-top:var(--s3);padding:3px 10px;border-radius:999px;background:#fff;color:var(--purple-dk);font-size:12px;font-weight:600}
+.pe-b .pe-res-x{position:absolute;top:var(--s3);inset-inline-end:var(--s3);width:34px;height:34px;border:0;border-radius:999px;background:rgba(255,255,255,.85);color:var(--grey);display:grid;place-items:center;cursor:pointer;opacity:0;transition:opacity .15s,background .15s,color .15s}
+.pe-b .pe-res-card:hover .pe-res-x,.pe-b .pe-res-card:focus-within .pe-res-x{opacity:1}
+.pe-b .pe-res-x:hover{background:#fff;color:var(--danger,#C2362F)}
+.pe-b .pe-res-f{display:grid;gap:var(--s3);padding:var(--s4) var(--s5) var(--s5)}
+.pe-b .pe-res-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:var(--s3)}
+.pe-b .pe-res-f .lbl{display:block;margin:0 0 4px;font-size:12px;font-weight:600;color:var(--grey);letter-spacing:.01em}
+.pe-b .pe-res-f .lbl small{display:inline;font-weight:500;font-size:12px}
+.pe-b .pe-res-f .in{min-height:42px;font-size:15px;padding:var(--s2) var(--s3);border-radius:12px;background:var(--cream)}
+.pe-b .pe-res-f .in:focus{background:#fff}
+.pe-b .pe-res-add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:220px;border:1.5px dashed color-mix(in srgb,var(--ink) 18%,transparent);border-radius:20px;background:transparent;font:inherit;color:var(--ink);cursor:pointer;transition:border-color .2s,background .2s}
+.pe-b .pe-res-add:hover{border-color:var(--purple);background:color-mix(in srgb,var(--lavender,#F3EAF8) 60%,transparent)}
+.pe-b .pe-res-plus{width:44px;height:44px;border-radius:999px;background:var(--ink);color:var(--cream);display:grid;place-items:center;margin-bottom:4px;transition:transform .2s}
+.pe-b .pe-res-add:hover .pe-res-plus{transform:scale(1.06)}
+.pe-b .res .pe-res-add b{display:block;font:600 15px/1.3 var(--font-body,"Sofia Sans",sans-serif)}
+.pe-b .res .pe-res-add small{font-size:12px;color:var(--grey)}
+.pe-b .res>.pe-res-card{border-top:1px solid var(--line)}
+@media (max-width:760px){.pe-b .res.pe-res-cards,.pe-b .res.pe-res-cards.four{grid-template-columns:minmax(0,1fr)}.pe-b .pe-res-x{opacity:1}}
+
+/* Project editor — word blocks (owner, 2026-11-30: "going full length isn't good"): text, heading and quote drew TWO
+   rings — the block's full-width one and the field's dashed one around the narrower reading column. Keep ONE: a
+   soft solid ring that hugs the text itself. Other blocks keep the block ring. */
+.pe-b.pe-text.is-on,.pe-b.pe-heading.is-on,.pe-b.pe-quote.is-on{box-shadow:none}
+.pe-b.pe-text [contenteditable]:focus,.pe-b.pe-heading [contenteditable]:focus,.pe-b.pe-quote [contenteditable]:focus{
+  outline:2px solid color-mix(in srgb,var(--purple) 55%,transparent);outline-offset:8px;border-radius:6px;background:color-mix(in srgb,var(--lavender,#F3EAF8) 45%,transparent)}
+
+/* Project editor — Look with tags (owner, 2026-11-30): the fields beside the photo get the same card language as
+   Results — a soft card, each piece a tinted row with its number badge, cream inputs. */
+.pe-b .look.pe-look{gap:var(--s5)}
+.pe-b .look.pe-look .look-img .ph-img{border-radius:20px}
+.pe-b .look-list.pe-form{padding:var(--s5);border:1px solid var(--line);border-radius:20px;background:var(--white,#fff);box-shadow:0 1px 2px rgba(20,17,15,.04),0 8px 24px -18px rgba(20,17,15,.25);gap:var(--s4)}
+.pe-b .look-list.pe-form .f>span{font-size:12px;font-weight:600;color:var(--grey);margin-bottom:4px}
+.pe-b .look-list.pe-form .in{min-height:42px;font-size:15px;padding:var(--s2) var(--s3);border-radius:12px;background:var(--cream)}
+.pe-b .look-list.pe-form .in:focus{background:#fff}
+.pe-b .look-list.pe-form .in-sm{min-height:38px;font-size:14px}
+.pe-b .pe-form-k{font-size:12px;font-weight:600;color:var(--grey)}
+.pe-b .pe-pieces{display:grid;gap:var(--s2)}
+.pe-b .pe-pieces li{padding:var(--s3);border:0;border-radius:14px;background:color-mix(in srgb,var(--lavender,#F3EAF8) 55%,#fff);transition:background .2s,box-shadow .2s}
+.pe-b .pe-pieces li.on,.pe-b .pe-pieces li:focus-within{background:var(--lavender,#F3EAF8);box-shadow:0 0 0 2px color-mix(in srgb,var(--purple) 30%,transparent)}
+.pe-b .look-list .pe-pieces li::before{background:var(--ink);color:var(--cream);margin-top:8px}
+.pe-b .look-list .pe-pieces li.on::before{background:var(--purple-dk)}
+.pe-b .pe-piece-acts button{border-radius:999px}
+.pe-b .look-list.pe-form .pe-form-add{border-radius:999px}

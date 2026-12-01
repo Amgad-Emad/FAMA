@@ -22,3 +22,9 @@ h4.xp-t{font-size:16px}
 .xp-ed:hover{color:var(--ink)}
 .xp-logo svg{width:22px;height:22px;color:var(--purple-dk)}
 @media (max-width:760px){.xp-g{grid-template-columns:40px minmax(0,1fr);gap:var(--s3)}.xp-logo{width:40px;height:40px;font-size:13px}.xp-logo svg{width:18px;height:18px}}
+/* Empty Experience panel (2026-11-30): a dashed "Add a role" card, same language as the Projects page's new card. */
+.xp-new{display:flex;align-items:center;justify-content:center;gap:var(--s2);width:100%;min-height:120px;border:2px dashed var(--line);border-radius:var(--radius);background:none;font:inherit;font-weight:600;color:var(--ink);cursor:pointer}
+.xp-new:hover{border-color:var(--ink)}
+.xp-new:focus-visible{outline:2px solid var(--purple);outline-offset:3px}
+.xp-cap{display:block;margin:0 0 4px;font-size:var(--t-meta);color:var(--grey)}
+.xp-now{margin:0;padding-block:10px;font-size:15px;font-weight:600;color:var(--ink)}

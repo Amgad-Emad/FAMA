@@ -44,9 +44,12 @@ class CreditController extends TalentController
 
         return response()->success(
             $this->payload($project),
-            $credit->isOnPlatform()
-                ? __('Credit sent — it appears once they confirm it.')
-                : __('Credit added.'),
+            match (true) {
+                ! $credit->isOnPlatform() => __('Credit added.'),
+                // A draft asks nobody yet (ADR-AT).
+                ! $project->isShared() => __('Credit added — they’re asked when you publish.'),
+                default => __('Credit sent — it appears once they confirm it.'),
+            },
             status: 201,
         );
     }
@@ -118,6 +121,9 @@ class CreditController extends TalentController
     {
         $credits = $this->talent()->projectCredits()
             ->whereIn('status', ['pending', 'accepted'])
+            // A draft's pending credits are not asked yet (ADR-AT); an accepted one is a co-owner and still sees it.
+            ->where(fn ($q) => $q->where('status', 'accepted')
+                ->orWhereHas('project', fn ($p) => $p->where('visibility', '!=', \App\Models\Project::DRAFT)))
             ->with(['project.talent', 'project.media', 'talentType'])
             ->orderByRaw("FIELD(status, 'pending', 'accepted')")
             ->latest('id')

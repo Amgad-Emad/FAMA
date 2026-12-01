@@ -126,11 +126,13 @@ class SitemapService
     }
 
     /**
-     * Projects whose owner's profile is public.
+     * Listed (public) projects whose owner's profile is public — never a draft
+     * or a link-only project (ADR-AT).
      */
     private function projects(): Builder
     {
         return Project::query()
+            ->where('projects.visibility', Project::PUBLIC)
             ->join('talents', 'talents.id', '=', 'projects.talent_id')
             ->where('talents.is_published', true)
             ->whereNull('talents.deleted_at');

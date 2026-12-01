@@ -94,6 +94,7 @@ class LikeController extends FeedBaseController
      */
     private function projectIsPublic(Project $project): bool
     {
-        return (bool) $project->talent()->value('is_published');
+        // A draft is its owners' only (ADR-AT); a link-only project can be liked by whoever has the link.
+        return $project->isShared() && (bool) $project->talent()->value('is_published');
     }
 }

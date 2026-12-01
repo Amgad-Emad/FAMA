@@ -1,8 +1,10 @@
 {{-- The latest six notifications (top-bar bell popover and the side bar's hover popover).
-     Reads the shared `famaNotifs` Alpine store; opening one marks it read. --}}
+     Reads the shared `famaNotifs` Alpine store; opening one marks it read. Pinned status
+     notices (Draft/Private profile, verify email) sit above them — status-notices. --}}
 <div class="fx-nh"><b>{{ __('Notifications') }}</b><button type="button" class="fx-nall" @click.stop="$store.famaNotifs.readAll()">{{ __('Mark all as read') }}</button></div>
+@include('components.fama.partials.status-notices', ['look' => 'pop'])
 <ul class="fx-nlist">
-    <template x-if="$store.famaNotifs.loaded && !$store.famaNotifs.items.length">
+    <template x-if="$store.famaNotifs.loaded && !$store.famaNotifs.items.length && !$store.famaNotifs.pinned">
         <li class="fx-n"><span class="fx-nb"><span class="fx-nex">{{ __('No notifications yet.') }}</span></span></li>
     </template>
     <template x-for="n in $store.famaNotifs.items.slice(0, 6)" :key="n.id">

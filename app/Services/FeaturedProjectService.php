@@ -10,7 +10,8 @@ use InvalidArgumentException;
 /**
  * The featured project — the one on the public profile's cover — is the
  * talent's own pick (`talents.featured_project_id`), from the projects they
- * HOME-own. The rule: a talent with projects always has exactly one featured.
+ * HOME-own. The rule: a talent with LISTED (public) projects always has exactly
+ * one featured — a draft or link-only project is never featured (ADR-AT).
  * It is changed by featuring another project, never switched off, so a
  * talent's only project is featured and stays featured.
  *
@@ -26,6 +27,10 @@ class FeaturedProjectService extends Service
             throw new InvalidArgumentException(__('You can only feature a project you own.'));
         }
 
+        if (! $project->isListed()) {
+            throw new InvalidArgumentException(__('Publish the project before featuring it.'));
+        }
+
         $talent->forceFill(['featured_project_id' => $project->getKey()])->save();
     }
 
@@ -35,7 +40,7 @@ class FeaturedProjectService extends Service
      */
     public function ensure(Talent $talent): void
     {
-        $owned = $talent->projects()->with('media')->orderBy('position')->orderBy('id')->get();
+        $owned = $talent->projects()->listed()->with('media')->orderBy('position')->orderBy('id')->get();
         $id = $this->resolve($talent, $owned)?->getKey();
 
         if ($id !== $talent->featured_project_id) {
@@ -51,6 +56,8 @@ class FeaturedProjectService extends Service
      */
     public function resolve(Talent $talent, Collection $owned): ?Project
     {
+        $owned = $owned->filter->isListed()->values();
+
         return $owned->firstWhere('id', $talent->featured_project_id)
             ?? $owned->first(fn (Project $p) => filled($p->lead_image_url))
             ?? $owned->first();
@@ -59,7 +66,7 @@ class FeaturedProjectService extends Service
     /** The featured project's id for a talent (null with no projects). */
     public function featuredId(Talent $talent): ?int
     {
-        $owned = $talent->projects()->with('media')->orderBy('position')->orderBy('id')->get();
+        $owned = $talent->projects()->listed()->with('media')->orderBy('position')->orderBy('id')->get();
 
         return $this->resolve($talent, $owned)?->getKey();
     }

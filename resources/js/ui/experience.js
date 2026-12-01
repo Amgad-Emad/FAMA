@@ -4,6 +4,8 @@
  * public profile draws the same list server-side (App\Support\Experience +
  * talent/blocks/brand_collabs), so the two must keep the same rules:
  * newest first (current roles on top), consecutive roles at one company grouped.
+ * Shown per role (2026-11-30): position, company, duration, experience — the
+ * older employment type / place / skills values stay stored but are not drawn.
  */
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -44,34 +46,27 @@ export function groups(list) {
     return out;
 }
 
-/** The list as HTML. opts.edit adds a pencil per role (data-edit-role="index"); opts.skill maps id → name. */
+/** The list as HTML. opts.edit adds a pencil per role (data-edit-role="index"). */
 export function html(list, opts = {}) {
     const pen = (i, t) => (opts.edit ? '<button type="button" class="iconbtn plain xp-ed" data-edit-role="' + i + '" aria-label="Edit ' + esc(t) + '"><svg class="icon" aria-hidden="true"><use href="#i-pen"/></svg></button>' : '');
     const hl = (r) => {
         const l = String(r.hl || '').split('\n').map((x) => x.replace(/^[\s·\-•]+/, '').trim()).filter(Boolean);
         return l.length ? '<ul class="xp-hl">' + l.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '';
     };
-    const sk = (r) => {
-        const n = (r.sk || []).map((id) => (opts.skill ? opts.skill(id) : id)).filter(Boolean);
-        return n.length ? '<p class="xp-sk"><b>Skills:</b> ' + esc(n.join(', ')) + '</p>' : '';
-    };
-    const place = (r) => [r.loc, r.lt].filter(Boolean).join(' · ');
     const logo = '<span class="xp-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/></svg></span>';
     return '<ol class="xp">' + groups(list).map((g) => {
         if (g.roles.length === 1) {
             const x = g.roles[0]; const r = x.r;
             return '<li class="xp-g one">' + logo + '<div class="xp-b"><div class="xp-top"><div><h3 class="xp-t">' + esc(r.t) + '</h3>'
-                + '<p class="xp-m">' + esc([g.n, r.et].filter(Boolean).join(' · ')) + '</p><p class="xp-d">' + esc(range(r)) + '</p>'
-                + (place(r) ? '<p class="xp-d">' + esc(place(r)) + '</p>' : '') + '</div>' + pen(x.i, r.t) + '</div>' + hl(r) + sk(r) + '</div></li>';
+                + (g.n ? '<p class="xp-m">' + esc(g.n) + '</p>' : '') + (r.sy ? '<p class="xp-d">' + esc(range(r)) + '</p>' : '')
+                + '</div>' + pen(x.i, r.t) + '</div>' + hl(r) + '</div></li>';
         }
         const first = g.roles[g.roles.length - 1].r; const last = g.roles[0].r;
         const total = Math.max(1, ((last.cur ? NOW.y : (last.ey || last.sy)) - first.sy) * 12 + ((last.cur ? NOW.m : (last.em || 12)) - (first.sm || 1)) + 1);
-        const et = g.roles.every((y) => y.r.et === last.et) ? last.et : '';
-        return '<li class="xp-g">' + logo + '<div class="xp-b"><h3 class="xp-org">' + esc(g.n) + '</h3><p class="xp-m">' + esc([et, dur(total)].filter(Boolean).join(' · ')) + '</p>'
-            + (place(last) ? '<p class="xp-d">' + esc(place(last)) + '</p>' : '')
+        return '<li class="xp-g">' + logo + '<div class="xp-b"><h3 class="xp-org">' + esc(g.n) + '</h3><p class="xp-d">' + esc(dur(total)) + '</p>'
             + '<ol class="xp-roles">' + g.roles.map((x) => {
                 const r = x.r;
-                return '<li class="xp-r"><div class="xp-top"><div><h4 class="xp-t">' + esc(r.t) + '</h4><p class="xp-d">' + esc(range(r)) + '</p></div>' + pen(x.i, r.t) + '</div>' + hl(r) + sk(r) + '</li>';
+                return '<li class="xp-r"><div class="xp-top"><div><h4 class="xp-t">' + esc(r.t) + '</h4>' + (r.sy ? '<p class="xp-d">' + esc(range(r)) + '</p>' : '') + '</div>' + pen(x.i, r.t) + '</div>' + hl(r) + '</li>';
             }).join('') + '</ol></div></li>';
     }).join('') + '</ol>';
 }

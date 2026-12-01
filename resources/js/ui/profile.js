@@ -100,6 +100,51 @@ document.addEventListener('alpine:init', () => {
     // section's page and swaps #blocks in place (Alpine boots the new blocks),
     // so the page never reloads; the URL follows with replaceState.
     // =====================================================================
+    // =====================================================================
+    // Long text on the public profile (bio, point of view): clamped to a few
+    // lines with a Read more / Show less toggle that only appears when the
+    // text actually overflows. Re-measures on resize and when the text
+    // changes (the onboarding preview writes the draft into the same node).
+    // =====================================================================
+    Alpine.data('famaClamp', ({ more = 'Read more', less = 'Show less' } = {}) => ({
+        more,
+        less,
+        open: false,
+        over: false,
+        full: 0, // the text's full height — the max-height it slides open to
+
+        /** Measure once painted, then keep measuring as the width or the text changes. */
+        init() {
+            const el = this.$refs.text;
+            if (!el) return;
+            const measure = () => this.measure();
+            this.$nextTick(measure);
+            if ('ResizeObserver' in window) new ResizeObserver(measure).observe(el);
+            new MutationObserver(measure).observe(el, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+        },
+
+        /** Overflowing = the clamped box is shorter than its content. Skipped while open (nothing is clamped then). */
+        measure() {
+            const el = this.$refs.text;
+            if (!el) return;
+            this.full = el.scrollHeight;
+            if (!this.open) this.over = el.scrollHeight > el.clientHeight + 1;
+        },
+
+        /** Expand or collapse; collapsing scrolls the text back into view if its top went off-screen. */
+        toggle() {
+            this.full = this.$refs.text?.scrollHeight || 0;
+            this.open = !this.open;
+            if (!this.open) {
+                this.$nextTick(() => {
+                    this.measure();
+                    const r = this.$el.getBoundingClientRect();
+                    if (r.top < 0) this.$el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+                });
+            }
+        },
+    }));
+
     Alpine.data('contentTabs', () => ({
         loading: false,
 

@@ -1,13 +1,13 @@
 {{--
     Experience — LinkedIn-style roles (ADR-AK), drawn as the prototype's FAMA_EXP
     list (exp.css .xp): newest first, consecutive roles at one company grouped
-    under it with the total time; each role shows its dates + duration, place,
-    highlights and the skills it used. Rules live in App\Support\Experience (the
+    under it with the total time; each role shows position, company, dates +
+    duration and its experience lines (trimmed 2026-11-30 — employment type,
+    place and skills stay stored but are not drawn). Rules live in App\Support\Experience (the
     editor's resources/js/ui/experience.js draws the same list).
 --}}
 @php
     $groups = \App\Support\Experience::groups($talent->brandCollabs);
-    $place = fn (array $r) => collect([$r['loc'], $r['lt']])->filter()->implode(' · ');
 @endphp
 <x-profile.block :block="$block" :empty="$groups === []" :is-owner="$isOwner ?? false">
     <div class="card" style="margin-top:var(--s5)">
@@ -20,16 +20,13 @@
                         @if ($one)
                             <div class="xp-top"><div>
                                 <h3 class="xp-t">{{ $last['t'] ?: $group['n'] }}</h3>
-                                <p class="xp-m">{{ collect([$group['n'], $last['et']])->filter()->implode(' · ') }}</p>
+                                @if ($group['n'] !== '')<p class="xp-m">{{ $group['n'] }}</p>@endif
                                 @if ($last['sy'])<p class="xp-d">{{ \App\Support\Experience::range($last) }}</p>@endif
-                                @if ($place($last) !== '')<p class="xp-d">{{ $place($last) }}</p>@endif
                             </div></div>
                             @include('talent.blocks.partials.xp-role-extra', ['r' => $last])
                         @else
-                            @php $et = collect($group['roles'])->every(fn ($x) => $x['et'] === $last['et']) ? $last['et'] : ''; @endphp
                             <h3 class="xp-org">{{ $group['n'] }}</h3>
-                            <p class="xp-m">{{ collect([$et, \App\Support\Experience::duration(\App\Support\Experience::groupMonths($group['roles']))])->filter()->implode(' · ') }}</p>
-                            @if ($place($last) !== '')<p class="xp-d">{{ $place($last) }}</p>@endif
+                            <p class="xp-d">{{ \App\Support\Experience::duration(\App\Support\Experience::groupMonths($group['roles'])) }}</p>
                             <ol class="xp-roles">
                                 @foreach ($group['roles'] as $r)
                                     <li class="xp-r"><div class="xp-top"><div><h4 class="xp-t">{{ $r['t'] }}</h4>@if ($r['sy'])<p class="xp-d">{{ \App\Support\Experience::range($r) }}</p>@endif</div></div>

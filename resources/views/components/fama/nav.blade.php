@@ -81,7 +81,7 @@
                 <li><a data-tip="{{ __('Activity') }}" href="{{ route('talent.feed.activity') }}" title="{{ __('Saved, liked, and the people you follow') }}" @if (request()->routeIs('talent.feed.activity*')) aria-current="page" @endif><span class="fx-si"><svg class="fx-icon" aria-hidden="true"><use href="#fx-i-heart"/></svg></span><span class="fx-sl">{{ __('Activity') }}</span></a></li>
                 <li><a data-tip="{{ __('Credits') }}" href="{{ route('talent.credits') }}" @if (request()->routeIs('talent.credits*')) aria-current="page" @endif><span class="fx-si"><svg class="fx-icon" aria-hidden="true"><use href="#fx-i-award"/></svg></span><span class="fx-sl">{{ __('Credits') }}</span></a></li>
                 <li><a data-tip="{{ __('Notifications') }}" href="{{ route('notifications.page') }}" @if ($onNotifications) aria-current="page" @else x-ref="nlink" aria-haspopup="true" :aria-expanded="(open === 'notifs').toString()" @mouseenter="hoverNotifs(true)" @mouseleave="hoverNotifs(false)" @keydown.arrow-down.prevent="openNotifs(true)" @endif>
-                    <span class="fx-si"><svg class="fx-icon" aria-hidden="true"><use href="#fx-i-bell"/></svg><span class="fx-count" aria-hidden="true" x-show="$store.famaNotifs.unread > 0" x-text="$store.famaNotifs.badge()" x-cloak></span></span><span class="fx-sl">{{ __('Notifications') }}</span></a></li>
+                    <span class="fx-si"><svg class="fx-icon" aria-hidden="true"><use href="#fx-i-bell"/></svg><span class="fx-count" aria-hidden="true" x-show="$store.famaNotifs.total() > 0" x-text="$store.famaNotifs.badge()" x-cloak></span></span><span class="fx-sl">{{ __('Notifications') }}</span></a></li>
             </ul>
         </nav>
         <div class="fx-spop" id="fxSPop" x-show="open === 'me'" x-cloak :style="{ top: popTop + 'px' }">
@@ -125,9 +125,9 @@
                 @endif
                 <div class="fx-bellw">
                     <button type="button" class="fx-bell" @click.stop="toggleBell()" :aria-expanded="bellOpen.toString()" aria-controls="fxNPop"
-                            :aria-label="$store.famaNotifs.unread ? @js(__('Notifications')) + ', ' + $store.famaNotifs.unread + ' ' + @js(__('unread')) : @js(__('Notifications'))">
+                            :aria-label="$store.famaNotifs.total() ? @js(__('Notifications')) + ', ' + $store.famaNotifs.total() + ' ' + @js(__('unread')) : @js(__('Notifications'))">
                         <svg class="fx-icon" aria-hidden="true"><use href="#fx-i-bell"/></svg>
-                        <span class="fx-count" aria-hidden="true" x-show="$store.famaNotifs.unread > 0" x-text="$store.famaNotifs.badge()" x-cloak></span>
+                        <span class="fx-count" aria-hidden="true" x-show="$store.famaNotifs.total() > 0" x-text="$store.famaNotifs.badge()" x-cloak></span>
                     </button>
                     <div class="fx-npop" id="fxNPop" x-show="bellOpen" x-cloak role="region" aria-label="{{ __('Notifications') }}">
                         @include('components.fama.partials.nav-notifs')
@@ -173,30 +173,8 @@
                 </div>
             </nav>
         </div>
-        @if (! $talent->is_published && ! request()->routeIs('talent.profile.edit'))
-            {{-- Pinned while the profile isn't Live (ADR-AQ, 2026-11-23: Draft → Private → Live).
-                 Draft = steps to finish; Private = ready, one press to Go Live (on Edit profile).
-                 Edit profile shows its own steps card instead. --}}
-            @php($isDraftProfile = ! in_array($talent->status->getValue(), ['unpublished', 'suspended', 'archived'], true))
-            <div class="fx-notice" role="region" aria-label="{{ __('Profile status') }}">
-                <div class="fx-wrap fx-in">
-                    <svg class="fx-icon" aria-hidden="true"><use href="#fx-i-lock"/></svg>
-                    <p role="status">
-                        @if ($isDraftProfile)
-                            <span class="fx-long">{{ __('Your profile is a Draft: only you can see it. Finish the Go Live steps, then go Live to share your link.') }}</span>
-                            <span class="fx-short">{{ __('Your profile is a Draft.') }}</span>
-                        @else
-                            <span class="fx-long">{{ __('Your profile is Private: only you can see it. Go Live to share your link.') }}</span>
-                            <span class="fx-short">{{ __('Your profile is Private.') }}</span>
-                        @endif
-                    </p>
-                    <a class="fx-ncta" href="{{ route('talent.profile.edit') }}#gate">{{ $isDraftProfile ? __('Complete your profile') : __('Go Live') }}
-                        <svg class="fx-icon fx-flip" aria-hidden="true"><use href="#fx-i-arrow"/></svg></a>
-                </div>
-            </div>
-        @endif
-        {{-- ADR-AS: unverified email — on every talent page (Edit profile included: Go Live needs it). --}}
-        @include('talent.partials.verify-email-notice')
+        {{-- The Draft/Private and verify-email bars moved INTO the notifications (owner, 2026-11-30):
+             App\Support\TalentNotices, pinned at the top of the bell popover + /notifications/all. --}}
     </header>
 @elseif ($mode === 'auth')
     <header class="fx-nav">

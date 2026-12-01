@@ -42,7 +42,6 @@
 
     <x-slot:hero>
         <x-fama.hero :label="__('Selected work')" :title="__('Projects')"
-                     :lead="__('Each project carries at least one of your skills, which decides the profile tab it appears in.')"
                      photo="projects">
             @if (count($skills))
                 <a class="fx-hbtn" href="{{ route('talent.projects.new') }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg><span>{{ __('New project') }}</span></a>
@@ -73,7 +72,6 @@
                     <button class="chip" type="button" x-show="countFor('none') > 0" x-cloak @click="setFilter('none')" :aria-pressed="(filter === 'none').toString()">{{ __('No skill yet') }}<span class="c" x-text="countFor('none')"></span></button>
                 </div>
             </div>
-            <p class="meta hint" x-text="canReorder ? @js(__('Drag cards to set the order visitors see.')) : @js(__('Clear the filter to reorder.'))">{{ __('Drag cards to set the order visitors see.') }}</p>
 
             <div class="grid" id="grid" :aria-busy="loading.toString()">
                 {{-- Your own projects --}}
@@ -84,6 +82,8 @@
                         <div class="cover" :style="coverOf(p) ? { backgroundImage: 'url(' + coverOf(p) + ')' } : {}" @click="!$event.target.closest('.feat, .grip') && (window.location.href = viewUrl(p))">
                             <span class="grip" x-show="canReorder" :title="fmt(strings.dragA, { p: titleOf(p) })" aria-hidden="true"><svg class="icon sm"><use href="#i-grip"/></svg></span>
                             <svg class="icon" x-show="!coverOf(p)"><use href="#i-image"/></svg>
+                            {{-- Who can see it (ADR-AT): drafts and link-only work say so; public says nothing. --}}
+                            <span class="vtag" :class="p.visibility" x-show="p.visibility && p.visibility !== 'public'" x-cloak x-text="p.visibility === 'link' ? @js(__('Link only')) : @js(__('Draft'))"></span>
                             <span class="ptag" :class="{ solo: !canReorder }" x-show="yearOf(p)" x-cloak x-text="yearOf(p)"></span>
                             {{-- The star (24 Oct 2026): features a project on the profile. Never switched off — feature another to change it. --}}
                             <template x-if="p.can_feature"><button type="button" class="feat" @click="feature(p)" :aria-pressed="(!!p.is_featured).toString()" :aria-disabled="(!!p.is_featured).toString()"
@@ -139,7 +139,7 @@
                     </article>
                 </template>
 
-                <a class="newcard" href="{{ route('talent.projects.new') }}" style="text-decoration:none"><svg class="icon"><use href="#i-plus"/></svg>{{ __('Add a project') }}<small>{{ __('Title, skills and your best frames') }}</small></a>
+                <a class="newcard" href="{{ route('talent.projects.new') }}" style="text-decoration:none"><svg class="icon"><use href="#i-plus"/></svg>{{ __('Add a project') }}</a>
             </div>
 
             <div class="pager" x-show="pages > 1" x-cloak>

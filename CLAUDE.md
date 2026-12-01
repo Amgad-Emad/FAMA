@@ -1100,8 +1100,8 @@ public profile, auth and error pages. SUPERSEDES the Orchid/Daylight styling not
   leaves (`POST /talent/projects/{project}/leave`; creator exit transfers to the earliest-confirmed co-owner,
   tags re-homed to the heir's skills); only a SOLE owner deletes (422 otherwise). One home:
   `Project::isOwnedBy/isSoleOwner/ownerIds` + `ProjectPolicy`; skill tags validate against the HOME owner.
-- Project editor is a PAGE (`talent.projects.new` / `talent.projects.edit`): publish creates, then autosave
-  (700ms). Results = ≤4 `{label,value,compare}` rows (`Project::resultRows()`; migration 2026_10_12_000300).
+- Project editor is a PAGE (`talent.projects.new` / `talent.projects.edit`): Save draft or Publish creates
+  (ADR-AT), then autosave (700ms). Results = ≤4 `{label,value,compare}` rows (`Project::resultRows()`; migration 2026_10_12_000300).
   On-platform credits are picked via `/mentions/search`.
 - Feed: ONE card `feed/partials/post` (page 1, /feed/items html[], fragment, Activity); runtime strings via
   `feed/partials/lang` (`window.famaLang`, `window.famaMe`) — daylight-head is no longer used by the feed;
@@ -1183,7 +1183,7 @@ PROTOTYPE SYNC TO 13 NOV 2026 (2026-11-17, ADR-AE; suite 902 green, build green)
   replies). Post cards: media first, then text, then link chips.
 - EDIT PROFILE: no skill reordering (drag/arrows gone); "Make primary" moves a skill to the front
   (`makePrimary`) — is_primary stays derived from position 0. Tracker = two labelled groups ("1 · Go Live n/3",
-  "2 · Stand out n/7"), no Index milestone. Status pills solid. New projects open with the Photos block shown.
+  "2 · Stand out n/7"), no Index milestone. Status pills solid. New projects open with ONLY the opening line — no Photos block; every block (Photos included) is added from the "+" inserter (owner 2026-11-30, reverses the 13 Nov default).
 - PUBLIC PROFILE: point of view (worldview) moved into the hero (`.ct-pov`), out of "About {name}". The owner's
   strip is a lavender band with a real Edit-profile button.
 SKILLS CATALOG = THE PROTOTYPE'S 41 (2026-11-17, ADR-AF; suite 902 green; fresh migrate+seed exits 0). THE catalog
@@ -1225,6 +1225,24 @@ the "+" inserter lives inside each block (`.pe-ins-above`). (6) Fresh seeds/fact
 `Project::storyBlocks()` reads the legacy fields. Owner decisions 2026-11-17: ADR-F2 confirmed; verification never
 auto-publishes; Delete/Leave stay in the editor's Settings; Discovery isListed() waits for features.discover;
 Arabic copy paused.
+NO HELPER DESCRIPTIONS (owner, 2026-11-30): talent pages carry no explanatory sublines — no `:lead` on talent-page
+heroes, no `pdesc` panel descriptions on Edit profile, no "how this works" hints under filters/new-cards. Don't add
+new ones; field labels + error messages carry the meaning. Long public text (bio, point of view) is clamped with
+`famaClamp` (Read more). EXPERIENCE (ADR-AK amended) = Company · Position · Duration · Experience only.
+PROJECT PAGE TYPE (owner, 2026-11-30): NO serif (Newsreader is gone — `--serif` maps to Sofia Sans) and NO
+"CHAPTER 01" numbering on headings, in the editor or on the page. Don't reintroduce either from the prototype.
+PROJECT EDITOR (owner, 2026-11-30): Credits is a FIXED section under the story (not a block, no "Owner" label —
+the team is equal); the Photos block previews its real page layout (`galleryMode()` = ProjectStory's rules — change
+both together); Look / Video / Social post edit as plain labelled fields.
+PROJECT VISIBILITY (2026-11-30, ADR-AT): `projects.visibility` = draft (owners only, 404 to others, asks no credits) ·
+link (anyone with the URL, noindex, never listed) · public. Read it ONLY via `Project::isListed()/isShared()/
+isViewableBy()/scopeListed()`; write it ONLY via `TalentProjectService::setVisibility()` (`PATCH …/visibility`).
+ANY new public reader of projects (profile, counts, featured, feed, sitemap, search, discovery) must use
+`listed()`/`isListed()` — or drafts leak. Autosave never touches it. A private profile hides every project.
+STATUS NOTICES LIVE IN THE NOTIFICATIONS (2026-11-30): no dark `.fx-notice` bars under the nav any more —
+`App\Support\TalentNotices::for()` is THE list of pinned "needs doing" items (Draft/Private profile, verify email),
+drawn by `components/fama/partials/status-notices` (look `pop` in nav-notifs, `page` on /notifications/all) and counted
+on the badge via `window.famaPinnedNotices` → `famaNotifs.total()`. A new account-state nudge = a new entry there.
 SEO (2026-11-19, ADR-AO; suite 949 green). `config/seo.php` + `App\Support\Seo` (THE per-page metadata: pass
 `:seo` to `<x-fama.layout>`) + `RobotsTag` middleware + `SeoController` → `SitemapService` / `LlmsTxtService`
 (/robots.txt, /sitemap.xml, /sitemaps/*.xml, /llms.txt — root routes before the locale group; public/robots.txt was

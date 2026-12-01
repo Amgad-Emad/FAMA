@@ -49,8 +49,7 @@
     </x-slot:styles>
 
     <x-slot:hero>
-        <x-fama.hero :label="__('Fill in your profile')" :title="__('Profile content')"
-                     :lead="__('The parts of your profile around your projects: recognitions, brands and what you’d like to explore.')">
+        <x-fama.hero :label="__('Fill in your profile')" :title="__('Profile content')">
         </x-fama.hero>
     </x-slot:hero>
 
@@ -63,7 +62,6 @@
       @endforeach
     </div>
   @endif
-  <p class="meta tabhint" id="tabhint">{{ __('Every change saves in place.') }}</p>
 
   <div id="blocks" role="tabpanel" x-ref="blocks" :aria-busy="loading.toString()" :style="loading ? 'opacity:.55' : ''">
     @forelse ($panels as $panel)

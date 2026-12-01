@@ -45,7 +45,7 @@
                 <a class="btn btn-2" href="{{ route('login') }}"><svg class="icon" aria-hidden="true"><use href="#a-log-in"/></svg>{{ __('Log in') }}</a>
             </x-fama.hero>
         @else
-            <x-fama.hero :label="__('Your people')" :title="__('Feed')" :lead="__('See what your network is working on, and share your own.')" photo="feed" />
+            <x-fama.hero :label="__('Your people')" :title="__('Feed')" photo="feed" />
         @endif
     </x-slot:hero>
 

@@ -103,7 +103,8 @@
         ->canonical($workUrl)
         ->image($coverUrl)
         ->type('article')
-        ->noindex($preview)
+        // A draft or link-only project is never indexed (ADR-AT) — only listed work is.
+        ->noindex($preview || ! $project->isListed())
         ->schema([
             '@type' => 'CreativeWork',
             'name' => $title['main'],
@@ -123,10 +124,7 @@
     $memberAvatar = fn (array $m) => $m['who'] ? $avatar($m['who']) : e($initials($m['name']));
 @endphp
 <x-fama.layout :title="$project->title" :seo="$seo" :css="['project-page']">
-    <x-slot:head>
-        <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
-    </x-slot:head>
+    {{-- No Newsreader serif any more (owner, 2026-11-30): the project page uses Fama's own fonts only. --}}
     <x-slot:styles>
         <link rel="stylesheet" href="{{ \App\Support\FamaAsset::url('fama-ui/css/pages/project.css') }}">
     </x-slot:styles>
@@ -134,6 +132,10 @@
     <main class="ed{{ $story['short'] ? ' is-short' : '' }}" id="page"
           x-data="famaProjectLike({ id: {{ (int) $project->id }}, liked: @js($liked) })">
     <div class="ed-in" x-data="famaProjectPage({ copied: @js(__('Link copied')) })">
+        @if ($isOwner && ! $preview && ! $project->isListed())
+            {{-- The owner sees which state this page is in (ADR-AT); visitors never do. --}}
+            <div class="st-prev"><span><b>{{ $project->isShared() ? __('Link only') : __('Draft') }}</b> · {{ $project->isShared() ? __('Not on your profile.') : __('Only you can see this.') }}</span><a class="btn btn-2" href="{{ route('talent.projects.edit', $project) }}">{{ __('Edit') }}</a></div>
+        @endif
         @if ($preview)
             <div class="st-prev"><span><b>{{ __('Preview') }}</b> · {{ __('This is how it looks on your profile.') }}</span><a class="btn btn-2" href="{{ route('talent.projects.edit', $project) }}">{{ __('Back to editing') }}</a></div>
         @endif

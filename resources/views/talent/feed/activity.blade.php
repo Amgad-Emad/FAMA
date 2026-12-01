@@ -24,7 +24,7 @@
         @include('feed.partials.lang')
     </x-slot:head>
     <x-slot:hero>
-        <x-fama.hero :label="__('Only you see this')" :title="__('Activity')" :lead="__('What you saved and liked, who you follow, and who follows you.')" photo="activity" />
+        <x-fama.hero :label="__('Only you see this')" :title="__('Activity')" photo="activity" />
     </x-slot:hero>
 
     @include('feed.partials.glyphs')

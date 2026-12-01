@@ -21,10 +21,10 @@
 .pe-cover:not(.none) .pe-err{color:#fff;background:rgba(162,58,32,.85);display:inline-block;padding:2px 10px;border-radius:999px}
 .pe-cover h1.pe-bad{box-shadow:inset 0 -3px 0 var(--rose,#E8927C)}
 /* a new credit: name (searching Fama), role, skill */
-.pe-b .cred input,.pe-b .cred select{width:100%;min-width:0;min-height:36px;border:0;border-bottom:1px dashed rgba(20,17,15,.3);background:none;font:inherit;color:var(--ink);padding:0}
-.pe-b .cred input:focus,.pe-b .cred select:focus{outline:none;border-bottom:2px solid var(--purple)}
-.pe-b .cred .pe-cname{position:relative;min-width:0}
-.pe-b .cred .pe-cname b{font-weight:600}
+.pe-credits .cred input,.pe-credits .cred select{width:100%;min-width:0;min-height:36px;border:0;border-bottom:1px dashed rgba(20,17,15,.3);background:none;font:inherit;color:var(--ink);padding:0}
+.pe-credits .cred input:focus,.pe-credits .cred select:focus{outline:none;border-bottom:2px solid var(--purple)}
+.pe-credits .cred .pe-cname{position:relative;min-width:0}
+.pe-credits .cred .pe-cname b{font-weight:600}
 .pe-cskill{display:grid;gap:2px;min-width:0}
 .pe-cskill small{font-size:12px;color:var(--grey);line-height:1.3}
 .pe-people{position:absolute;top:calc(100% + 6px);inset-inline-start:0;width:min(340px,80vw)}
@@ -33,7 +33,7 @@
 /* Settings: Leave / Delete */
 .pe-panel .pe-danger{color:var(--rose-fg,#A23A20)}
 .pe-panel .sw[aria-disabled=true]{cursor:not-allowed;opacity:.65}
-@media (max-width:760px),(hover:none){.pe-b .cred input,.pe-b .cred select{min-height:44px}}
+@media (max-width:760px),(hover:none){.pe-credits .cred input,.pe-credits .cred select{min-height:44px}}
 /* free-form blocks (ADR-AN): each block carries the "+" that inserts ABOVE it (Alpine renders one root per
    block, so the prototype's sibling inserters live inside the block, drawn in the gap above it) */
 .pe-b>.pe-ins-above{position:absolute;inset-inline:0;top:-38px;margin:0}

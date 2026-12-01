@@ -18,7 +18,8 @@
             </section>
             @break
         @case('chapter')
-            <div class="ch-h"><span>{{ $p['n'] }}</span><h2>{{ $p['title'] }}</h2></div>
+            {{-- No "CHAPTER 01" numbering (owner, 2026-11-30) — a heading is just a section title. --}}
+            <div class="ch-h"><h2>{{ $p['title'] }}</h2></div>
             @break
         @case('txt')
             <p class="txt">{!! nl2br(e($p['text']), false) !!}</p>
@@ -37,8 +38,8 @@
             @break
         @case('cases')
             <div class="cases" data-cases data-start="{{ $p['start'] }}"><div class="cs-stage">
-                @if ($p['chapter'])
-                    <div class="cs-intro"><span class="cs-k">{{ $p['chapter']['k'] }}</span>@if ($p['chapter']['intro'] !== '')<p class="txt">{{ $p['chapter']['intro'] }}</p>@endif</div>
+                @if ($p['chapter'] && $p['chapter']['intro'] !== '')
+                    <div class="cs-intro"><p class="txt">{{ $p['chapter']['intro'] }}</p></div>
                 @endif
                 <h2 class="cs-title">{{ $p['title'] }}</h2>
                 <span class="cs-count" aria-hidden="true"><b>{{ $two($p['start']) }}</b> / {{ $two($p['total']) }}</span>

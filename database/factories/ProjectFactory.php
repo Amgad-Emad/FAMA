@@ -34,6 +34,7 @@ class ProjectFactory extends Factory
             'occurred_on' => fake()->dateTimeBetween('-6 years', 'now')->format('Y-m-d'),
             'url' => fake()->optional()->url(),
             'position' => fake()->numberBetween(0, 10),
+            'visibility' => 'public',
         ];
     }
 
@@ -50,5 +51,17 @@ class ProjectFactory extends Factory
                 $project->talentTypes()->attach($project->talent_type_id, ['position' => 0]);
             }
         });
+    }
+
+    /** A draft: only its owners see it (ADR-AT). */
+    public function draft(): static
+    {
+        return $this->state(['visibility' => 'draft']);
+    }
+
+    /** Shared by link only: viewable, never listed (ADR-AT). */
+    public function linkOnly(): static
+    {
+        return $this->state(['visibility' => 'link']);
     }
 }

@@ -769,6 +769,10 @@
   newest-first grouping by company) and `resources/js/ui/experience.js` mirrors them for the editor — keep both in
   step. Roles are part of the Profile structure draft (Add/Edit role dialog; `PUT /talent/profile/experience`
   replaces the list via `ExperienceService`). The public `brand_collabs` block draws the grouped roles.
+- **Amended 2026-11-30 (owner):** a role is asked and shown as FOUR things only — Company · Position · Duration
+  (From/To month+year or "I currently work here") · Experience (the `highlights` column, one point per line).
+  Employment type, location, location type and skills are no longer in the dialog or drawn anywhere; their columns
+  and any stored values stay (the dialog clones the role, so saving never wipes them). Re-enable = restore the fields.
 
 ## ADR-AL — Prototype features deliberately NOT built
 - **Audio / writing-sample sections:** the prototype keeps them only as dormant data ("a skill's tab is its
@@ -947,4 +951,26 @@
   request sent through another Cloudflare account to the origin IP could carry a forged client IP. See README.
 - **Consequences:** a talent who registered with a mistyped/foreign address can't go Live until fixed by
   support. Existing unverified talents see the banner; their Live status is untouched.
+
+## ADR-AT — Project visibility: draft · link only · public (2026-11-30)
+- **Status:** Accepted (owner request: "save projects as drafts or even shareable by link only").
+- **Context:** creating a project published it — no way to save unfinished work or share it privately.
+- **Decision:** `projects.visibility` = `draft | link | public` (existing rows `public`).
+  - **draft:** owners (creator + accepted co-owners) only; the page 404s for everyone else. A draft needs only a
+    name and a skill (no picture). It is never featured, counted, listed or shared, and **asks nobody**: on-platform
+    credits added to a draft are stored pending without a notification and are hidden from the collaborator's Credits
+    page; they are asked when the project leaves draft (`ProjectCreditService::notifyPendingFor`). Accepting a
+    credit on a draft is refused (422).
+  - **link:** anyone with the URL opens it (noindex); it is NOT on the profile, in counts, featurable, shareable to
+    the feed, or in the sitemap. Needs the same picture check as publishing.
+  - **public:** today's behaviour.
+  - A **private profile** keeps every project private to its owners, whatever the project's visibility (a link-only
+    project on a private profile is a 404 for visitors). Owners can open their own project page in every state.
+  - A project-share post whose project is no longer public reads as the frozen snapshot with no link (ADR-F2).
+- **Where:** `Project` (constants + isListed/isShared/isViewableBy/scopeListed — the one home),
+  `TalentProjectService::setVisibility` (the one writer; featured ensure + completion), `PATCH
+  /talent/projects/{project}/visibility`. Editor: "Save draft" beside Publish on a new project; Settings → "Who can
+  see it" (Draft · Link only · Public) + Copy link; the bar's pill shows the state; project cards tag Draft / Link only.
+- **Consequences:** autosave never changes visibility. Going public → draft re-resolves the featured project. A
+  pending credit taken through draft → shared twice is asked again (no notified-at column; acceptable).
 

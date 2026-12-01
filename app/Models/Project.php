@@ -29,6 +29,12 @@ use Spatie\Translatable\HasTranslations;
  * leave; only a sole owner may delete. THIS model is the one home for that
  * fact (isOwnedBy / ownerIds / hasCoOwners / coOwnerCredits) — the policy, the
  * services, the controllers and the views all read it from here.
+ *
+ * VISIBILITY (ADR-AT, 2026-11-30): `draft` = its owners only · `link` = anyone
+ * with the URL, but never listed (profile, feed, sitemap, search) · `public` =
+ * on the profile. THIS model is the one home for those tests too
+ * (isListed / isShared / isViewableBy / scopeListed) — never compare the column
+ * by hand. Changing it goes through TalentProjectService::setVisibility().
  */
 class Project extends Model implements HasMedia
 {
@@ -48,8 +54,29 @@ class Project extends Model implements HasMedia
      */
     protected $fillable = [
         'talent_id', 'talent_type_id', 'title', 'client_name', 'client_confidential', 'role', 'summary', 'body',
-        'blocks', 'results', 'occurred_on', 'url', 'position',
+        'blocks', 'results', 'occurred_on', 'url', 'position', 'visibility',
     ];
+
+    /**
+     * In-memory defaults mirroring the column defaults — a model built without a
+     * `visibility` must not read NULL (isListed() would then say false for a row
+     * the database stores as public).
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = ['visibility' => 'public'];
+
+    /** Only its owners see it (ADR-AT). */
+    public const DRAFT = 'draft';
+
+    /** Anyone with the link sees it; it is never listed anywhere. */
+    public const LINK = 'link';
+
+    /** On the profile, the feed shares, the sitemap. */
+    public const PUBLIC = 'public';
+
+    /** @var list<string> */
+    public const VISIBILITIES = [self::DRAFT, self::LINK, self::PUBLIC];
 
     /**
      * Translatable attributes.
@@ -305,6 +332,42 @@ class Project extends Model implements HasMedia
     public function isOwnedBy(?Talent $talent): bool
     {
         return $talent !== null && in_array((int) $talent->getKey(), $this->ownerIds(), true);
+    }
+
+    /**
+     * Is it listed — on the profile, counted, featurable, shareable to the feed,
+     * in the sitemap? Only a PUBLIC project is (ADR-AT).
+     */
+    public function isListed(): bool
+    {
+        return $this->visibility === self::PUBLIC;
+    }
+
+    /**
+     * Has it left draft — can people outside its owners open it (link or public)?
+     */
+    public function isShared(): bool
+    {
+        return in_array($this->visibility, [self::LINK, self::PUBLIC], true);
+    }
+
+    /**
+     * May this viewer open the project page? A shared project, yes; a draft only
+     * for its owners (creator + accepted co-owners).
+     */
+    public function isViewableBy(?Talent $viewer): bool
+    {
+        return $this->isShared() || $this->isOwnedBy($viewer);
+    }
+
+    /**
+     * Only listed (public) projects.
+     *
+     * @param  Builder<Project>  $query
+     */
+    public function scopeListed(Builder $query): void
+    {
+        $query->where($query->qualifyColumn('visibility'), self::PUBLIC);
     }
 
     /**

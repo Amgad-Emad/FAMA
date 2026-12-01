@@ -11,8 +11,10 @@ use Illuminate\View\View;
 
 /**
  * Project detail — `fama.com/{slug}/work/{project}` (talent-spec, public; fama-ui
- * `project.html`). One projects record told as a story. 404 unless the talent is
- * published and the project belongs to them.
+ * `project.html`). One projects record told as a story. 404 unless the project
+ * belongs to the talent in the URL and the viewer may see it (ADR-AT): a shared
+ * project (link or public) on a published profile opens for anyone; a draft — or
+ * any project on a private profile — only for its owners.
  */
 class ProjectController extends Controller
 {
@@ -29,11 +31,17 @@ class ProjectController extends Controller
      */
     public function show(Request $request, string $slug, Project $project, CurrentActor $actor): View
     {
-        $talent = Talent::query()->where('slug', $slug)->where('is_published', true)
+        $talent = Talent::query()->where('slug', $slug)
             ->with(['media', 'talentTypes'])
             ->firstOrFail();
 
         abort_unless((int) $project->talent_id === (int) $talent->getKey(), 404);
+
+        // Who may open it (ADR-AT): everyone when shared on a published profile;
+        // otherwise its owners only (a 404, never a 403 — a draft does not exist to others).
+        $viewer = $actor->resolve();
+        $owns = $viewer instanceof Talent && $project->isOwnedBy($viewer);
+        abort_unless($owns || ($talent->is_published && $project->isShared()), 404);
 
         // Credits render on this page, so the collaborator + skill relations
         // ride along — a credit block is the most N+1-prone thing here.
@@ -43,16 +51,15 @@ class ProjectController extends Controller
         // `media` eager-loaded: lead_image_url goes through getFirstMediaUrl,
         // which loadMissing()s and slips past preventLazyLoading.
         $more = $talent->projects()
+            ->listed()
             ->whereKeyNot($project->getKey())
             ->with('media')
             ->orderBy('position')->orderBy('id')
             ->limit(self::MORE)
             ->get();
 
-        $viewer = $actor->resolve();
         // ANY owner (creator or accepted co-owner) gets Edit + the preview strip.
-        $isOwner = $viewer instanceof Talent && $project->isOwnedBy($viewer)
-            && ! $request->boolean('visitor');
+        $isOwner = $owns && ! $request->boolean('visitor');
         // Has this viewer liked the project (ADR-AJ)? One indexed lookup.
         $liked = $viewer !== null && Like::query()->where([
             'likeable_type' => $project->getMorphClass(), 'likeable_id' => $project->getKey(),

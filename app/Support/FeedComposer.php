@@ -29,7 +29,8 @@ class FeedComposer
         return [
             'skills' => $viewer->talentTypes()->get(['talent_types.id', 'name', 'slug'])
                 ->map(fn ($skill) => ['id' => $skill->id, 'name' => $skill->name, 'slug' => $skill->slug]),
-            'projects' => $viewer->projects()->latest('id')->get()
+            // Only listed projects can be shared to the feed (ADR-AT).
+            'projects' => $viewer->projects()->listed()->latest('id')->get()
                 ->map(fn ($project) => [
                     'id' => $project->id,
                     'title' => $project->title,

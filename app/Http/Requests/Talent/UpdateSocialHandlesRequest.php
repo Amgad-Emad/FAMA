@@ -40,8 +40,18 @@ class UpdateSocialHandlesRequest extends FormRequest
      */
     public function messages(): array
     {
+        // Human words, never the raw `handles.0.url` key — the editor prefixes the
+        // platform name and jumps to the row (profile-structure.js saveAll).
         return [
             'handles.*.platform.distinct' => __('You can only add one link per platform.'),
+            'handles.*.platform.required' => __('Choose which platform this link is for.'),
+            'handles.*.platform.in' => __('Choose which platform this link is for.'),
+            'handles.*.handle.required' => __('Add your username or link.'),
+            'handles.*.handle.max' => __('That’s too long — keep it under 120 characters.'),
+            'handles.*.url.required' => __('That doesn’t look like a working link. Check it and try again.'),
+            'handles.*.url.url' => __('That doesn’t look like a working link. Check it and try again.'),
+            'handles.*.url.max' => __('That link is too long.'),
+            'handles.max' => __('You can add up to nine links.'),
         ];
     }
 }

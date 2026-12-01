@@ -45,6 +45,11 @@ class ShareProjectAsPost
             throw new InvalidArgumentException(__('Publish your profile before sharing a Project.'));
         }
 
+        // Only a listed project goes to the feed — a draft or link-only one stays off it (ADR-AT).
+        if (! $project->isListed()) {
+            throw new InvalidArgumentException(__('Publish the project to your profile before sharing it.'));
+        }
+
         $own = $talent->talentTypes()->pluck('talent_types.id')->all();
 
         if (array_diff($skillIds, $own) !== []) {

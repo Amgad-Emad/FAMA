@@ -63,9 +63,9 @@ class PublicProfileResource extends BaseResource
                     ])->values()->all()
                     : [],
                 'view_count' => (int) $talent->view_count,
-                // Own projects + accepted credits, de-duplicated (ADR-AA).
-                'projects_count' => $talent->projects->pluck('id')
-                    ->merge($talent->relationLoaded('creditedProjects') ? $talent->creditedProjects->pluck('id') : [])
+                // Own projects + accepted credits, de-duplicated (ADR-AA); listed (public) only (ADR-AT).
+                'projects_count' => $talent->projects->filter->isListed()->pluck('id')
+                    ->merge($talent->relationLoaded('creditedProjects') ? $talent->creditedProjects->filter->isListed()->pluck('id') : [])
                     ->unique()->count(),
                 'rating' => $talent->reviews->count() ? round((float) $talent->reviews->avg('rating'), 1) : null,
                 'pricing_rate' => $this->pricingRate($talent),

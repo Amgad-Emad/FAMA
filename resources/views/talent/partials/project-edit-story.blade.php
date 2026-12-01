@@ -20,10 +20,10 @@
                x-init="$el.textContent = b.v || ''" @input="onText($el, b, i)" @keydown="onTextKey($event, b, i)" @paste="onPaste($event, b, i)"></p>
         </template>
 
-        {{-- Heading: starts a chapter --}}
+        {{-- Heading: starts a new section (no "CHAPTER 01" numbering — owner, 2026-11-30) --}}
         <template x-if="b.t === 'heading'">
-            <div class="ch-h"><span x-text="chapterOf(i)"></span>
-                <h2 contenteditable="true" spellcheck="true" role="textbox" data-f="v" data-ph="{{ __('Name this chapter') }}" aria-label="{{ __('Name this chapter') }}"
+            <div class="ch-h">
+                <h2 contenteditable="true" spellcheck="true" role="textbox" data-f="v" data-ph="{{ __('Add a heading') }}" aria-label="{{ __('Heading') }}"
                     x-init="$el.textContent = b.v || ''" @input="b.v = plainOf($el); changed('blocks')" @keydown="onTextKey($event, b, i)" @paste="onPaste($event)"></h2></div>
         </template>
 
@@ -48,11 +48,19 @@
                       x-init="$el.textContent = b.cap || ''" @input="b.cap = plainOf($el); changed('blocks')" @keydown.enter.prevent @paste="onPaste($event)"></span></figcaption></figure>
         </template>
 
-        {{-- Photos: 2 side by side; 3 = one wide + a pair; 4+ = the scrolling gallery --}}
+        {{-- Photos (owner, 2026-11-30): the editor lays the pictures out the way the page will
+             (App\Support\ProjectStory — galleryMode() mirrors it) and shows the rules, the current one lit. --}}
         <template x-if="b.t === 'gallery'">
             <div class="pe-gal">
-                <p class="pe-note"><svg class="pe-i" aria-hidden="true"><use href="#e-images"/></svg><span><b x-text="fmt(strings.gallery.title, { n: b.items.length })"></b><span x-text="galleryNote(b.items.length)"></span></span></p>
-                <ol class="pe-strip">
+                <div class="pe-gal-h">
+                    <p><svg class="pe-i" aria-hidden="true"><use href="#e-images"/></svg><b x-text="fmt(strings.gallery.title, { n: b.items.length })"></b><span x-text="galleryNote(b, i)"></span></p>
+                    <ul class="pe-rules" x-show="galleryMode(b) !== 'grid'" aria-label="{{ __('How photos sit on the page') }}">
+                        <template x-for="r in galleryRules" :key="r.k">
+                            <li :class="{ on: galleryMode(b) === r.k }" x-text="r.label"></li>
+                        </template>
+                    </ul>
+                </div>
+                <ol class="pe-strip" :class="'lay-' + galleryMode(b)">
                     <template x-for="(it, k) in b.items" :key="it.key">
                         <li class="pe-ph">
                             <div class="pe-ph-img" :style="isVideo(it.m, it.s) ? {} : bg(it.m, it.s)" role="img" :aria-label="@js(__('Picture')) + ' ' + (k + 1)">
@@ -107,111 +115,96 @@
                     <button type="button" class="pe-pic" @click="pick(b, 'm')"><svg class="pe-i" aria-hidden="true"><use href="#e-image"/></svg>{{ __('Replace photo') }}</button>
                     <p class="pe-look-tip" x-text="touch ? @js(__('Tap the photo to add a piece · drag a number onto its piece')) : @js(__('Click the photo to add a piece · drag a number onto its piece'))"></p>
                 </figure>
-                <div class="look-list">
-                    <div class="pe-look-h"><span class="pe-look-name" contenteditable="true" role="textbox" data-ph="{{ __('Name the look') }}" aria-label="{{ __('Name the look') }}" x-init="$el.textContent = b.title || ''" @input="b.title = plainOf($el); changed('blocks')" @keydown.enter.prevent @paste="onPaste($event)"></span><span>{{ __('What’s in it') }}</span></div>
-                    <ol>
+                {{-- The editing side as plain labelled fields (owner, 2026-11-30) — the page still shows the
+                     prototype's look list; this is only how you fill it in. --}}
+                <div class="look-list pe-form">
+                    <label class="f"><span>{{ __('Look name') }}</span>
+                        <input class="in" maxlength="80" x-model="b.title" @input="changed('blocks')" placeholder="{{ __('e.g. Look 04') }}"></label>
+                    <p class="pe-form-k">{{ __('Pieces') }}</p>
+                    <ol class="pe-pieces">
                         <template x-for="(x, k) in b.items" :key="x.key">
                             <li :data-tag="k + 1">
-                                <b contenteditable="true" role="textbox" :data-piece="x.key" data-ph="{{ __('Piece, e.g. Overshirt') }}" aria-label="{{ __('Piece') }}" x-init="$el.textContent = x.n || ''" @input="x.n = plainOf($el); changed('blocks')" @keydown.enter.prevent @paste="onPaste($event)"></b>
-                                <span contenteditable="true" role="textbox" data-ph="{{ __('Brand · material, colour') }}" aria-label="{{ __('Brand · material, colour') }}" x-init="$el.textContent = x.d || ''" @input="x.d = plainOf($el); changed('blocks')" @keydown.enter.prevent @paste="onPaste($event)"></span>
-                                <span class="pe-row-acts">
+                                <div class="pe-piece-f">
+                                    <input class="in" maxlength="80" :data-piece="x.key" x-model="x.n" @input="changed('blocks')" placeholder="{{ __('Piece, e.g. Overshirt') }}" :aria-label="@js(__('Piece')) + ' ' + (k + 1)">
+                                    <input class="in in-sm" maxlength="120" x-model="x.d" @input="changed('blocks')" placeholder="{{ __('Brand, material, colour') }}" :aria-label="@js(__('Details for piece')) + ' ' + (k + 1)">
+                                </div>
+                                <span class="pe-piece-acts">
                                     <button type="button" x-show="k > 0" @click="movePiece(b, k)" aria-label="{{ __('Move up') }}"><svg class="pe-i" aria-hidden="true"><use href="#e-up"/></svg></button>
-                                    <button type="button" @click="removePiece(b, k)" :aria-label="@js(__('Remove')) + ' ' + (x.n || @js(__('this piece')))"><svg class="pe-i" aria-hidden="true"><use href="#e-x"/></svg></button>
+                                    <button type="button" @click="removePiece(b, k)" :aria-label="@js(__('Remove')) + ' ' + (x.n || @js(__('this piece')))"><svg class="pe-i" aria-hidden="true"><use href="#e-trash"/></svg></button>
                                 </span>
                             </li>
                         </template>
                     </ol>
-                    <button type="button" class="pe-add-row" x-show="b.items.length < 8" @click="addPiece(b)"><svg class="pe-i" aria-hidden="true"><use href="#e-plus"/></svg>{{ __('Add a piece') }}<small>{{ __('or click on the photo') }}</small></button>
+                    <button type="button" class="btn btn-2 pe-form-add" x-show="b.items.length < 8" @click="addPiece(b)"><svg class="pe-i" aria-hidden="true"><use href="#e-plus"/></svg>{{ __('Add a piece') }}</button>
                 </div>
             </div>
         </template>
 
-        {{-- Video: a YouTube or Vimeo link --}}
+        {{-- Video: a YouTube or Vimeo link — a labelled field, a live preview once the link works, a caption. --}}
         <template x-if="b.t === 'video'">
-            <figure class="video">
-                <label class="pe-url"><svg class="pe-i" aria-hidden="true"><use href="#e-video"/></svg>
-                    <input type="url" dir="ltr" maxlength="2048" x-model.lazy="b.url" @change="changed('blocks')" placeholder="{{ __('Paste a YouTube or Vimeo link') }}" aria-label="{{ __('Video link') }}">
-                    <small x-show="videoHost(b.url)" x-cloak x-text="videoHost(b.url)"></small></label>
-                <figcaption><b>{{ __('Film') }}</b><span contenteditable="true" role="textbox" data-ph="{{ __('What it is') }}" aria-label="{{ __('What it is') }}" x-init="$el.textContent = b.cap || ''" @input="b.cap = plainOf($el); changed('blocks')" @keydown.enter.prevent @paste="onPaste($event)"></span></figcaption>
-            </figure>
+            <div class="pe-form pe-card">
+                <div class="f"><label class="lbl" :for="'pv' + b.key">{{ __('Video link') }}<small x-show="videoHost(b.url)" x-cloak x-text="videoHost(b.url)"></small></label>
+                    <div class="pe-url"><svg class="pe-i" aria-hidden="true"><use href="#e-video"/></svg>
+                        <input type="url" :id="'pv' + b.key" dir="ltr" maxlength="2048" x-model.lazy="b.url" @change="changed('blocks')" placeholder="https://youtube.com/watch?v=…"></div></div>
+                <p class="pe-form-err" x-show="(b.url || '').trim() && !videoPlayer(b.url)" x-cloak>{{ __('Paste a YouTube or Vimeo link.') }}</p>
+                <template x-if="videoPlayer(b.url)">
+                    <div class="pe-vid"><iframe :src="videoPlayer(b.url)" title="{{ __('Video preview') }}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+                </template>
+                <label class="f"><span>{{ __('Caption') }}<small>{{ __('Optional') }}</small></span>
+                    <input class="in" maxlength="160" x-model="b.cap" @input="changed('blocks')" placeholder="{{ __('e.g. Behind the scenes') }}"></label>
+            </div>
         </template>
 
-        {{-- Social post: Instagram, TikTok, Behance or YouTube Shorts --}}
+        {{-- Social post: Instagram, TikTok, Behance or YouTube Shorts — one labelled field + what was recognised. --}}
         <template x-if="b.t === 'embed'">
-            <div class="pe-emb">
-                <template x-if="b.url"><div class="emb-card" aria-hidden="true"><span class="emb-top"><span class="av" x-text="initials(handleOf(b.url).replace(/[._-]/g, ' '))"></span><span><b x-text="handleOf(b.url)"></b><i x-text="platformOf(b.url) || @js(__('Link'))"></i></span></span><span class="ph-img"></span></div></template>
-                <div class="pe-emb-side"><p class="pe-emb-k" x-text="firstEmbed(i) ? @js(__('Also posted · posts next to each other show side by side')) : @js(__('Social post'))"></p>
-                    <label class="pe-url"><svg class="pe-i" aria-hidden="true"><use href="#e-link"/></svg>
-                        <input type="url" dir="ltr" maxlength="2048" x-model.lazy="b.url" @change="changed('blocks')" placeholder="{{ __('Paste an Instagram, TikTok, Behance or YouTube Shorts link') }}" aria-label="{{ __('Post link') }}">
-                        <small x-show="platformOf(b.url)" x-cloak x-text="platformOf(b.url)"></small></label></div>
+            <div class="pe-form pe-card">
+                <div class="f"><label class="lbl" :for="'pe' + b.key">{{ __('Social post link') }}<small>{{ __('Instagram, TikTok, Behance or YouTube Shorts') }}</small></label>
+                    <div class="pe-url"><svg class="pe-i" aria-hidden="true"><use href="#e-link"/></svg>
+                        <input type="url" :id="'pe' + b.key" dir="ltr" maxlength="2048" x-model.lazy="b.url" @change="changed('blocks')" placeholder="https://instagram.com/reel/…"></div></div>
+                <template x-if="(b.url || '').trim()">
+                    <p class="pe-emb-ok" :class="{ bad: !platformOf(b.url) }">
+                        <template x-if="platformOf(b.url)"><span><svg class="pe-i" aria-hidden="true"><use href="#e-reel"/></svg><b x-text="platformOf(b.url)"></b> · <span x-text="'@' + handleOf(b.url)"></span></span></template>
+                        <template x-if="!platformOf(b.url)"><span>{{ __('That link isn’t from Instagram, TikTok, Behance or YouTube Shorts.') }}</span></template>
+                    </p>
+                </template>
             </div>
         </template>
 
         {{-- Results: up to four numbers (the project's rows) --}}
+        {{-- Results (owner, 2026-11-30): one CARD per number, in the page's own grid (3 across, 2×2 for four).
+             The top of each card is the number as visitors see it (the page's .res styles; a faded example
+             until it is filled); its fields sit underneath. --}}
         <template x-if="b.t === 'results'">
-                <div class="res">
+            <div class="res pe-res-cards" :class="{ four: form.results.length + (form.results.length < 4 ? 1 : 0) >= 4 }">
                 <template x-for="(r, k) in form.results" :key="r.key">
-                    <div class="pe-item" :class="resultClass(r.value)">
-                        <b contenteditable="true" data-ph="1.2M" aria-label="{{ __('Number') }}" x-init="$el.textContent = r.value || ''" @input="r.value = $el.textContent; changed('results')" @keydown.enter.prevent></b>
-                        <span contenteditable="true" data-ph="{{ __('What it measures') }}" aria-label="{{ __('What it measures') }}" x-init="$el.textContent = r.label || ''" @input="r.label = $el.textContent; changed('results')" @keydown.enter.prevent></span>
-                        <template x-if="resultKind(r.value) === 'percent'"><div class="bar" aria-hidden="true"><i :style="{ width: pctOf(r.value) + '%' }"></i></div></template>
-                        <template x-if="resultKind(r.value) === 'change'"><small contenteditable="true" data-ph="{{ __('Compared with, e.g. last season') }}" aria-label="{{ __('Compared with') }}" x-init="$el.textContent = r.compare || ''" @input="r.compare = $el.textContent; changed('results')" @keydown.enter.prevent></small></template>
-                        <button type="button" class="pe-x" @click="removeResult(k)" aria-label="{{ __('Remove this number') }}"><svg class="pe-i" aria-hidden="true"><use href="#e-x"/></svg></button>
+                    <div class="pe-res-card">
+                        <div class="pe-res-pv" :class="resultClass(shownResult(r, k).value)" aria-hidden="true">
+                            <b><template x-if="resultKind(shownResult(r, k).value) === 'change'"><span class="ar"><svg viewBox="0 0 24 24"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg></span></template><span :class="{ 'is-ex': !(r.value || '').trim() }" x-text="shownResult(r, k).value"></span></b>
+                            <span class="pe-res-l" :class="{ 'is-ex': !(r.label || '').trim() }" x-text="shownResult(r, k).label"></span>
+                            <template x-if="resultKind(shownResult(r, k).value) === 'percent'"><div class="bar"><i :style="{ width: pctOf(shownResult(r, k).value) + '%' }"></i></div></template>
+                            <template x-if="resultKind(shownResult(r, k).value) === 'change' && (shownResult(r, k).compare || '').trim()"><small :class="{ 'is-ex': !(r.compare || '').trim() }" x-text="shownResult(r, k).compare"></small></template>
+                            <span class="pe-res-tag" x-show="resultKindLabel(r.value)" x-cloak x-text="resultKindLabel(r.value)"></span>
+                            <button type="button" class="pe-res-x" @click="removeResult(k)" aria-label="{{ __('Remove this number') }}"><svg class="pe-i" aria-hidden="true"><use href="#e-trash"/></svg></button>
+                        </div>
+                        <div class="pe-res-f">
+                            <div class="pe-res-row">
+                                <div><label class="lbl" :for="'rn' + r.key">{{ __('Number') }}</label>
+                                    <input class="in" :id="'rn' + r.key" data-res-n maxlength="16" x-model="r.value" @input="changed('results')" placeholder="1.2M"></div>
+                                <div><label class="lbl" :for="'rl' + r.key">{{ __('What it measures') }}</label>
+                                    <input class="in" :id="'rl' + r.key" maxlength="60" x-model="r.label" @input="changed('results')" placeholder="{{ __('e.g. Views on the film') }}"></div>
+                            </div>
+                            <template x-if="resultKind(r.value) === 'change'">
+                                <div><label class="lbl" :for="'rc' + r.key">{{ __('Compared with') }} <small>· {{ __('Optional') }}</small></label>
+                                <input class="in" :id="'rc' + r.key" maxlength="60" x-model="r.compare" @input="changed('results')" placeholder="{{ __('e.g. last season') }}"></div>
+                            </template>
+                        </div>
                     </div>
                 </template>
-                <button type="button" class="pe-add-tile" x-show="form.results.length < 4" @click="addResult()"><svg class="pe-i" aria-hidden="true"><use href="#e-plus"/></svg><b>{{ __('Add a number') }}</b><small>1.2M · 68% · +40%</small></button>
+                <button type="button" class="pe-res-add" x-show="form.results.length < 4" @click="addResult()"><span class="pe-res-plus"><svg class="pe-i" aria-hidden="true"><use href="#e-plus"/></svg></span><b>{{ __('Add a number') }}</b><small>{{ __('Up to four') }}</small></button>
             </div>
-        </template>
-        <template x-if="b.t === 'results'">
-            <p class="pe-hint">{{ __('Type a number the way it reads. A % gets a bar; a + or − shows a rise or a fall, with what it’s compared to.') }}</p>
         </template>
         <template x-if="b.t === 'results' && errors.results">
             <p class="pe-err" role="alert" x-text="errors.results"></p>
-        </template>
-
-        {{-- Credits (person + skill + role): on the page they join the "Made by" band --}}
-        <template x-if="b.t === 'credits'">
-            <ul class="cred">
-                <li class="pe-me"><span class="av"><template x-if="me.avatar"><img :src="me.avatar" alt=""></template><template x-if="!me.avatar"><span x-text="me.initials"></span></template></span><b x-text="me.name"></b><span class="r" x-text="form.role.en || strings.yourRole"></span><span class="st">{{ __('Owner') }}</span></li>
-                <template x-for="c in credits" :key="'c' + c.id">
-                    <li>
-                        <span class="av"><template x-if="c.talent?.avatar_url"><img :src="c.talent.avatar_url" alt=""></template><template x-if="!c.talent?.avatar_url"><span x-text="initials(c.name)"></span></template></span>
-                        <b x-text="c.name"></b>
-                        <span class="r" x-text="[c.role, c.skill?.name].filter(Boolean).join(' · ')"></span>
-                        <span class="st" :class="creditClass(c.status)" x-text="creditState(c)"></span>
-                        <button type="button" class="pe-x" @click="removeCredit(c)" :aria-label="@js(__('Remove')) + ' ' + c.name"><svg class="pe-i" aria-hidden="true"><use href="#e-x"/></svg></button>
-                    </li>
-                </template>
-                <template x-for="(d, k) in drafts" :key="d.key">
-                    <li class="pe-draft" @focusout="onDraftBlur($event, d)">
-                        <span class="av"><template x-if="d.talent?.avatar_url"><img :src="d.talent.avatar_url" alt=""></template><template x-if="!d.talent?.avatar_url"><span x-text="initials(d.name || '?')"></span></template></span>
-                        <span class="pe-cname">
-                            <input x-model="d.name" maxlength="120" placeholder="{{ __('Their name, or search Fama') }}" aria-label="{{ __('Person') }}" autocomplete="off" @input="onDraftName(d)" :data-draft="d.key">
-                            <div class="pe-menu pe-people" role="listbox" x-show="d.results.length" x-cloak>
-                                <p>{{ __('On Fama') }}</p>
-                                <template x-for="p in d.results" :key="p.id">
-                                    <button type="button" role="option" @mousedown.prevent="pickPerson(d, p)">
-                                        <span class="ico"><span class="av"><template x-if="p.avatar_url"><img :src="p.avatar_url" alt=""></template><template x-if="!p.avatar_url"><span x-text="initials(p.display_name)"></span></template></span></span>
-                                        <b x-text="p.display_name"></b><small dir="ltr" x-text="'@' + p.username"></small>
-                                    </button>
-                                </template>
-                            </div>
-                        </span>
-                        <span class="r"><input x-model="d.role" maxlength="80" placeholder="{{ __('Role, e.g. Photographer') }}" aria-label="{{ __('Role') }}"></span>
-                        <span class="pe-cskill">
-                            <select x-model.number="d.talent_type_id" aria-label="{{ __('Skill') }}" @change="maybeCommit(d)">
-                                <option value="">{{ __('Skill…') }}</option>
-                                @foreach ($allSkills as $s)
-                                    <option value="{{ $s['id'] }}">{{ $s['name'] }}</option>
-                                @endforeach
-                            </select>
-                            <small x-show="d.name" x-cloak x-text="draftState(d)"></small>
-                        </span>
-                        <button type="button" class="pe-x" @click="drafts.splice(k, 1)" :aria-label="@js(__('Remove')) + ' ' + (d.name || @js(__('this person')))"><svg class="pe-i" aria-hidden="true"><use href="#e-x"/></svg></button>
-                    </li>
-                </template>
-                <li class="pe-add-li"><button type="button" @click="addDraft()"><svg class="pe-i" aria-hidden="true"><use href="#e-plus"/></svg><b>{{ __('Credit someone') }}</b><small>{{ __('Anyone on Fama is asked to confirm; people not on Fama are listed right away') }}</small></button></li>
-            </ul>
         </template>
     </div>
 </template>

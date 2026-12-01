@@ -157,6 +157,7 @@ document.addEventListener('alpine:init', () => {
      */
     Alpine.store('famaNotifs', {
         unread: 0,
+        pinned: 0, // status notices (TalentNotices) — always "unread" until resolved
         items: [],
         loaded: false,
         _cfg: null,
@@ -165,11 +166,15 @@ document.addEventListener('alpine:init', () => {
         boot(cfg) {
             if (this._cfg || !cfg) return;
             this._cfg = cfg;
+            this.pinned = +window.famaPinnedNotices || 0;
             window.fama.get(cfg.unread).then((r) => { this.unread = r.data?.count ?? 0; }).catch(() => {});
         },
 
+        /** Unread notifications + pinned status notices (what the badge counts). */
+        total() { return this.unread + this.pinned; },
+
         /** Badge text: 9+ past nine. */
-        badge() { return this.unread > 9 ? '9+' : String(this.unread); },
+        badge() { const t = this.total(); return t > 9 ? '9+' : String(t); },
 
         /** Fetch the latest notifications (once). */
         load() {
@@ -195,6 +200,24 @@ document.addEventListener('alpine:init', () => {
             window.fama.post(this._cfg.read, {}).catch(() => {});
         },
     });
+
+    /**
+     * Resend the verification email from a pinned notice (TalentNotices 'verify').
+     * The line under the title swaps to the server's answer (sent / wait a minute).
+     */
+    Alpine.data('famaResendVerify', (body = '') => ({
+        busy: false,
+        note: body,
+
+        /** POST the resend (rate-limited server-side; a 429 shows its friendly message). */
+        async resend() {
+            if (this.busy) return;
+            this.busy = true;
+            try { const r = await window.fama.post('/talent/email/verification-notification'); this.note = r.message; }
+            catch (e) { this.note = e.message; }
+            finally { this.busy = false; }
+        },
+    }));
 
     const SIDE_KEY = 'fama-side-folded';
 

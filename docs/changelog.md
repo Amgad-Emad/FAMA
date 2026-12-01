@@ -2,6 +2,95 @@
 
 Notable changes to the Fama project. Newest first.
 
+## 2026-11-30 — Project editor: Results preview like the page; one focus ring on text
+- **Polish pass:** Results cards get a soft lavender "stage" for the live number (only the unfilled parts show the
+  example, in light grey — class `.is-ex`, NOT `.ph`, which ds.css owns), the delete button in its corner, Number +
+  What it measures on one row, and a round-plus "Add a number" card; the block drops its outer ring. The Look
+  block's fields use the same card language (tinted piece rows, number badges, cream inputs).
+- **Results:** one CARD per number in the page's own grid (3 across, 2×2 for four): the top of the card is the number
+  as visitors see it (the page's `.res` styles — bar for %, green/red arrow for + / −, the comparison line), faded
+  and filled from an example until it has both a number and a label (only those show — the server drops the rest);
+  under it the fields: *Number* (tagged "Shows as a big number / with a bar / as a rise / as a fall"), *What it
+  measures*, and *Compared with* (only for a + / − number). "Add a number" is a dashed card in the grid. The
+  cryptic "Type a number the way it reads…" line is gone.
+- **Text / heading / quote** no longer draw two rings (full-width block + dashed field): one soft ring hugs the text.
+
+## 2026-11-30 — Project editor: Photos preview their real layout; Credits is a fixed section
+- **Photos block** lays its pictures out the way the page will (`galleryMode()` mirrors `App\Support\ProjectStory`):
+  no Heading anywhere → one magazine grid for the whole project, first big; otherwise 1 full width · 2 side by side ·
+  3 one wide + a pair · 4+ a sideways-scrolling strip titled after the heading above (else "Gallery"). A rule-chip
+  row lights the current rule; the old, wrong copy ("4 or more become the scrolling gallery" regardless) is gone;
+  the block-menu hint states the rules. CSS keys off `:first-of-type`/`:nth-of-type` (the x-for `<template>` is the
+  list's first child).
+- **Credits is a FIXED section** under the story (always shown, used or not) — no longer a block: it can't be
+  moved, deleted or picked from the menu, and stored `credits` markers are dropped on load (the page never drew
+  them; the "Made by" band shows the team). **No "Owner" label** — the creator's row is just name + role.
+
+## 2026-11-30 — Project editor: Look / Video / Social post blocks are plain labelled fields
+- Owner feedback ("not a good editing experience"): the editing side of three blocks is rebuilt in Fama's form style
+  (`.pe-form` / `.pe-card` in app-bridge.css; markup in talent/partials/project-edit-story). The public page layout
+  is unchanged — only how you fill them in.
+  - **Look with tags:** the photo + numbered pins stay; beside it a *Look name* field and a *Pieces* list where each
+    piece is two real inputs (piece · brand, material, colour) with move-up / delete, and an *Add a piece* button.
+  - **Video:** *Video link* field (detected host shown), a live 16:9 preview once the link works
+    (`videoPlayer()` mirrors `ProjectBlocks::player`), an inline error for a non-YouTube/Vimeo link, and an optional
+    *Caption*. The "Film" kicker is gone from the editor.
+  - **Social post:** *Social post link* field naming the four supported platforms, then a chip showing what was
+    recognised (platform · @handle) or a plain error. The "Also posted · posts next to each other…" line is gone.
+
+## 2026-11-30 — Project page: one font family, no chapter numbers (owner)
+- The prototype's **"CHAPTER 01" labels are gone** from the editor and the public page (a Heading block is just a
+  section title; placeholder "Add a heading"; the Cases gallery shows its intro line without a kicker).
+  `ProjectStory` still computes the numbers internally — they are simply not rendered.
+- **Newsreader serif dropped:** the opening line, quotes and social-post heading use Fama's Sofia Sans
+  (`body .ed{--serif:…}` in app-bridge.css); the Google Fonts link is gone from both pages. Oswald stays for titles
+  and headings.
+- Editor fixes: the quote's dashed outline is one rectangle; chapter headings no longer clip their descenders.
+
+## 2026-11-30 — Project drafts + link-only sharing (ADR-AT); editor + profile fixes
+- **Projects can be saved without publishing.** New `projects.visibility` (draft · link · public; migration
+  `2026_11_30_202056`). The editor gains **Save draft** (needs only a name + skill) and a Settings **Who can see it**
+  control with **Copy link**; the bar pill reads Draft / Link only / Published; project cards tag Draft / Link only.
+  Drafts and link-only work stay off the profile, counts, featured cover, feed shares and sitemap; link-only pages
+  open for anyone with the URL (noindex); drafts ask no credited people until shared. New endpoint `PATCH
+  /talent/projects/{project}/visibility`. Owners can now open their own project page even while their profile is
+  private. Tests: `tests/Feature/Talent/ProjectVisibilityTest.php`.
+- **Edit profile errors:** social-link validation messages are human (`UpdateSocialHandlesRequest::messages`) and
+  name the platform; the refused row is highlighted, the page scrolls to it, and the save bar's message is clickable
+  (`failLink` / `goBad` in profile-structure.js).
+- **Toast** on Edit profile sits at the normal bottom and only lifts while the save bar is showing.
+- **Read more** on the public profile is now a fade-out + lavender pill with a turning chevron, sliding open; the
+  fade only shows when the text overflows.
+- **Dialogs** on fama-ui pages open (and, where supported, close) with a fade + rise (`@starting-style`).
+- **Project editor quote:** the "Who said it" placeholder no longer squeezes into the 32px dash.
+
+## 2026-11-30 — New projects start without a Photos block
+- The project editor no longer pre-adds an empty Photos block to a new project (reverses the 13 Nov review
+  default): it opens with the opening line only, and Photos / every other block comes from the "+" inserter.
+  Publish still needs a cover or a visual block (unchanged).
+
+## 2026-11-30 — Status bars moved into the notifications
+- The dark Draft/Private and "Please verify your email" bars under the nav are GONE. They are now pinned
+  notices (`App\Support\TalentNotices` = THE list; partial `components/fama/partials/status-notices`) at the top
+  of the bell popover and as a "Needs your attention" group on /notifications/all, with their actions
+  (Complete your profile / Go Live link, Resend email via `famaResendVerify`). They count on the badge
+  (`famaNotifs.total()` = unread + `window.famaPinnedNotices`), can't be marked read, and vanish once resolved.
+  The onboarding Go Live screen keeps its inline verify line (no nav there).
+- Photo heroes now stack the action buttons under the title explicitly (they used to land there only because
+  the removed lead line made the row wrap).
+
+## 2026-11-30 — Long bios collapse, helper descriptions removed, Experience = four fields
+- **Public profile:** bio (≤5000 chars) and point of view open clamped (5 / 4 lines) with a Read more / Show less
+  toggle (`famaClamp` in resources/js/ui/profile.js; CSS in app-bridge.css). The toggle only appears when the text
+  overflows and re-measures on resize + text changes (the onboarding preview writes into the same node).
+- **Helper copy removed (owner):** hero leads on Projects, Credits, Profile content, Activity, Notifications, Reviews
+  and the signed-in Feed; the Projects "Drag cards… / Clear the filter to reorder." hint and the new-card subline;
+  Profile content's "Every change saves in place."; the static panel descriptions on Edit profile. Kept: the guest/
+  staff Feed leads and the password card's sign-in-method line (state, not help); form field hints stay.
+- **Experience (ADR-AK amended):** the role dialog is Company · Position · Duration (From/To or currently) ·
+  Experience; the list (editor + public) draws position, company, dates + duration and the experience points only.
+  Empty panel = a dashed "Add a role" card (the header button appears once a role exists).
+
 ## 2026-11-30 — Re-review fixes: verification needs the login, site-wide session check (ADR-AS)
 - **Verify link** verifies ONLY for the talent signed in on that browser; signed out → login (in the link's
   `locale`) → back to the link → verified; a bare click verifies nothing; another talent → refused. Links last

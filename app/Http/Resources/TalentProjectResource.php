@@ -38,6 +38,8 @@ class TalentProjectResource extends BaseResource
             'label' => $this->getTranslation('title', $locale, false) ?: $this->getTranslation('title', 'en', false),
             'client_name' => $this->client_name,
             'client_confidential' => (bool) $this->client_confidential,
+            // draft · link · public (ADR-AT).
+            'visibility' => $this->visibility ?? 'public',
             // The story as free-form blocks (ADR-AN) — pictures are ids in `media`.
             'blocks' => $this->storyBlocks(),
             'year' => $this->year,

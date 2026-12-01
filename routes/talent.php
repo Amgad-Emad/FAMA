@@ -98,6 +98,7 @@ Route::delete('/projects/{project}', [ProjectController::class, 'destroy'])->nam
 // Co-ownership: any owner may leave (a co-owner withdraws; the creator hands it on).
 Route::post('/projects/{project}/leave', [ProjectController::class, 'leave'])->name('projects.leave');
 Route::post('/projects/{project}/feature', [ProjectController::class, 'feature'])->name('projects.feature');
+Route::patch('/projects/{project}/visibility', [ProjectController::class, 'visibility'])->name('projects.visibility');
 Route::post('/projects/{project}/cover', [ProjectController::class, 'uploadCover'])->name('projects.cover.store');
 Route::delete('/projects/{project}/cover', [ProjectController::class, 'destroyCover'])->name('projects.cover.destroy');
 

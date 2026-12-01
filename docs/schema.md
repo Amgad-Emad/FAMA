@@ -259,6 +259,12 @@ uploads via medialibrary, `embed_url` external, `caption` translatable).
 ## Open schema items (from the specs / decisions)
 - Discovery/search (ADR-6): **applied for both talent (Phase 1C) and brand (Phase 2A)** sides.
 
+### projects — visibility (2026-11-30, ADR-AT)
+- `projects.visibility` string(10), default `public`, index (`talent_id`, `visibility`): `draft` (owners only) ·
+  `link` (anyone with the URL; never listed, noindex) · `public` (profile, counts, featured, feed shares, sitemap).
+  Read it only through `Project::isListed() / isShared() / isViewableBy() / scopeListed()`; write it only through
+  `TalentProjectService::setVisibility()` (create takes it once).
+
 ### projects — free-form blocks (2026-11-17, ADR-AN)
 - `projects.blocks` JSON (nullable): the story as an ordered list of blocks (`App\Support\ProjectBlocks`). Pictures
   are ids in the project's `media` collection; `results` / `credits` blocks are placement markers.

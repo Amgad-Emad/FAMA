@@ -265,8 +265,10 @@ class Talent extends Authenticatable implements Actor, HasMedia, MustVerifyEmail
      */
     public function portfolioProjects(?int $talentTypeId): Collection
     {
+        // Only LISTED (public) projects make a portfolio — drafts and link-only
+        // projects never show on the profile (ADR-AT).
         $owned = $this->projects->filter(
-            fn (Project $project) => $project->belongsToScope($talentTypeId)
+            fn (Project $project) => $project->isListed() && $project->belongsToScope($talentTypeId)
         );
 
         if (! $this->relationLoaded('creditedProjects')) {
@@ -276,6 +278,10 @@ class Talent extends Authenticatable implements Actor, HasMedia, MustVerifyEmail
         $heldSkillIds = $this->talentTypes->pluck('id')->map('intval');
 
         $credited = $this->creditedProjects->filter(function (Project $project) use ($talentTypeId, $heldSkillIds) {
+            if (! $project->isListed()) {
+                return false;
+            }
+
             $creditSkill = (int) $project->pivot->talent_type_id;
 
             // Normally a credited project lands in the tab of the skill it was

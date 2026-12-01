@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Talent;
 
+use App\Models\Project;
 use App\Support\ProjectBlocks;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -27,6 +28,9 @@ class StoreProjectRequest extends FormRequest
         $ownSkills = $this->taggableSkillIds();
 
         return [
+            // draft · link · public (ADR-AT) — on create only; an update ignores it (visibility endpoint).
+            'visibility' => ['sometimes', 'string', Rule::in(Project::VISIBILITIES)],
+
             'skill_ids' => ['required', 'array', 'min:1'],
             'skill_ids.*' => ['integer', Rule::in($ownSkills)],
 

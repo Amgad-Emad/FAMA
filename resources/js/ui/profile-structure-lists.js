@@ -52,6 +52,7 @@ export const listsMixin = () => ({
     },
     /** Typing in a row: a pasted link switches the row to its platform and keeps the username. */
     onLinkInput(i, e) {
+        if (i === this.linkBad) this.linkBad = null; // editing the refused row clears its highlight
         let v = e.target.value;
         if (i === 'new') {
             if (!v.trim() || this.linksFull) return;
