@@ -9,7 +9,8 @@
       public — logo · Feed | Log in · Join.
       auth   — logo | "Just looking? Browse the feed".
     Behaviour: `famaSide` (side bar) + `famaNav` (top bar) share the `famaNotifs` store
-    (resources/js/ui/shell.js).
+    (resources/js/ui/shell.js). Both bars open the ONE talent search dialog
+    (partials/talent-search, `famaTalentSearch` in resources/js/ui/search.js — ADR-AU).
 --}}
 @props(['mode' => 'talent'])
 
@@ -65,6 +66,9 @@
             <svg class="fx-icon fx-chev" aria-hidden="true"><use href="#fx-i-chev"/></svg></button>
         <button type="button" class="fx-snew" x-ref="create" @click.stop="openAt('create', $refs.create, $event)" aria-haspopup="menu" :aria-expanded="(open === 'create').toString()" aria-controls="fxSNewPop"><svg class="fx-icon" aria-hidden="true"><use href="#fx-i-plus"/></svg><span class="fx-sl">{{ __('Create') }}</span></button>
         <nav class="fx-snav" aria-label="{{ __('Menu') }}">
+            <ul class="fx-slinks fx-sfind">
+                <li><a href="#" role="button" data-tip="{{ __('Search') }}" @click.prevent="$dispatch('fama-search')" @keydown.space.prevent="$dispatch('fama-search')" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K"><span class="fx-si"><svg class="fx-icon" aria-hidden="true"><use href="#fx-i-search"/></svg></span><span class="fx-sl">{{ __('Search') }}</span></a></li>
+            </ul>
             {{-- Owner order 2026-11-25: Profile (Portfolio · Projects · View profile) → Community
                  (Feed · Activity · Credits · Notifications). "Portfolio" is the Edit profile page. --}}
             <p class="fx-sgroup">{{ __('Profile') }}</p>
@@ -123,6 +127,8 @@
                     <a class="fx-preview" href="{{ url($talent->slug) }}" @if ($onOwnProfile) aria-current="page" @endif>
                         <svg class="fx-icon" aria-hidden="true"><use href="#fx-i-eye"/></svg><span class="fx-lbl">{{ __('View profile') }}</span></a>
                 @endif
+                <button type="button" class="fx-bell fx-findbtn" @click.stop="closeAll(); $dispatch('fama-search')" aria-haspopup="dialog" aria-label="{{ __('Find a talent') }}" aria-keyshortcuts="Control+K Meta+K">
+                    <svg class="fx-icon" aria-hidden="true"><use href="#fx-i-search"/></svg></button>
                 <div class="fx-bellw">
                     <button type="button" class="fx-bell" @click.stop="toggleBell()" :aria-expanded="bellOpen.toString()" aria-controls="fxNPop"
                             :aria-label="$store.famaNotifs.total() ? @js(__('Notifications')) + ', ' + $store.famaNotifs.total() + ' ' + @js(__('unread')) : @js(__('Notifications'))">
@@ -176,6 +182,7 @@
         {{-- The Draft/Private and verify-email bars moved INTO the notifications (owner, 2026-11-30):
              App\Support\TalentNotices, pinned at the top of the bell popover + /notifications/all. --}}
     </header>
+    @include('components.fama.partials.talent-search')
 @elseif ($mode === 'auth')
     <header class="fx-nav">
         <div class="fx-wrap fx-in">

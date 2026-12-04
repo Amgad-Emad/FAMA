@@ -29,3 +29,7 @@ Thumbs.db
 
 # medialibrary scratch space (conversions in progress) — never commit
 /storage/media-library
+/fama-frontend-handoff
+/fama-frontend-handoff.zip
+/fama-frontend-handoff-tools
+/handoff-review-*

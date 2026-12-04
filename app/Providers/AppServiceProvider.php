@@ -105,6 +105,8 @@ class AppServiceProvider extends ServiceProvider
         \Illuminate\Support\Facades\RateLimiter::for('feed-dismissals', fn ($request) => \Illuminate\Cache\RateLimiting\Limit::perMinute(60)->by($key($request)));
         \Illuminate\Support\Facades\RateLimiter::for('feed-links', fn ($request) => \Illuminate\Cache\RateLimiting\Limit::perMinute(20)->by($key($request)));
         \Illuminate\Support\Facades\RateLimiter::for('feed-mentions', fn ($request) => \Illuminate\Cache\RateLimiting\Limit::perMinute(30)->by($key($request)));
+        // Nav talent search (ADR-AU): typed live with a debounce, so it gets more headroom than mentions.
+        \Illuminate\Support\Facades\RateLimiter::for('talent-lookup', fn ($request) => \Illuminate\Cache\RateLimiting\Limit::perMinute(60)->by($key($request)));
     }
 
     /**

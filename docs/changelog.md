@@ -2,6 +2,15 @@
 
 Notable changes to the Fama project. Newest first.
 
+## 2026-12-04 — Find a talent from the nav (ADR-AU)
+- **Search** in the talent side bar (and a search button in the top bar on narrow screens; ⌘K / Ctrl+K or "/")
+  opens a dialog that finds talents as you type — by name, username, @handle, their Fama profile or project link,
+  a social link or handle (Instagram, TikTok, Behance, …), skill, speciality, city/country or headline, in English
+  or Arabic. Several words narrow the search (each must match). Only public (Live) profiles are found.
+- `GET /search/talents?q=` (`talents.lookup`, `auth:talent`, 60/min); `App\Support\TalentLookupTerm`,
+  `App\Queries\TalentLookup`, `TalentLookupResource`; `resources/js/ui/search.js`; `public/fama-ui/css/search.css`;
+  new `fx-i-search` icon; 10 Arabic strings. 12 new tests; full suite 1066 green.
+
 ## 2026-12-01 — Image/Look Remove, readable captions, tighter sign-in divider
 - Project editor: Image and Look blocks get **Remove** beside Replace (`clearPic()` — back to the empty "Add an image"
   state, with Undo; the media item is detached on the next save and only deleted after 24 h). The image caption is a

@@ -17,6 +17,7 @@ use App\Http\Controllers\ProjectDiscoveryController;
 use App\Http\Controllers\PublicRecognitionController;
 use App\Http\Controllers\PublicReviewController;
 use App\Http\Controllers\SeoController;
+use App\Http\Controllers\Talent\TalentLookupController;
 use App\Http\Controllers\TalentProfileController;
 use App\Support\Auth\Guards;
 use App\Support\Features;
@@ -208,6 +209,12 @@ Route::group([
         Route::get('/brand/talents/{talent:slug}/message', TalentMessageController::class)
             ->name('brand.talents.message');
     });
+
+    // --- Nav "find a talent" search (ADR-AU): signed-in talents search PUBLIC profiles by
+    //     name, @username, Fama/social link, skill, speciality or place. Two segments, so it
+    //     never shadows a /{username}. ---
+    Route::get('/search/talents', TalentLookupController::class)
+        ->middleware(['auth:talent', 'throttle:talent-lookup'])->name('talents.lookup');
 
     // Public talent profile — fama.com/{slug}. MUST stay last: it is a
     // single-segment catch-all, so all named routes above take precedence. The

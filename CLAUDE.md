@@ -1329,3 +1329,14 @@ default guard persist between test requests — use `app('auth')->forgetGuards()
 between "browser requests", never `logout()` (it rotates the remember token itself); JSON requests only send
 cookies after `withCredentials()`; a test that signs in a SECOND talent must `flushSession()` first (factory
 talents have different password hashes, so the old hash signs the new one out).
+FIND A TALENT (2026-12-04, ADR-AU; suite 1066 green, build green). Side bar **Search** entry (+ top-bar search button
+≤1100px, ⌘K / Ctrl+K, "/") opens ONE native dialog (`components/fama/partials/talent-search`, `famaTalentSearch` in
+resources/js/ui/search.js, styles `public/fama-ui/css/search.css` linked only for signed-in talents) → `GET
+/search/talents?q=` (`talents.lookup`, auth:talent, limiter `talent-lookup` 60/min). `App\Support\TalentLookupTerm`
+parses Fama links (any host/locale/project path → owner), social links (platform + handle), @handle, or words;
+`App\Queries\TalentLookup` is THE who-and-in-what-order: PUBLIC (is_published) profiles only, every word must match
+username/name/social handle/skill/speciality/place/headline (EN+AR JSON, lower-cased), separators . - _ space are
+equal, one SQL score + verified + views, 8 rows eager-loaded with a "matched by" reason. A new findable field goes
+into `TalentLookup::conditions()` + `reason()` only. WATCH OUT: `.dlg>div` in ds.css pads every dialog child 32px —
+the search bar overrides it with `dialog.fx-find>.fx-find-bar`; Esc in the input is handled explicitly.
+

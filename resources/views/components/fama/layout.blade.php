@@ -47,6 +47,10 @@
         <link rel="stylesheet" href="{{ \App\Support\FamaAsset::url('fama-ui/css/'.$sheet.'.css') }}">
     @endforeach
     <link rel="stylesheet" href="{{ \App\Support\FamaAsset::url('fama-ui/css/app-bridge.css') }}">
+    @if (auth('talent')->check())
+        {{-- The nav talent search dialog (ADR-AU) — only signed-in talents get the talent nav. --}}
+        <link rel="stylesheet" href="{{ \App\Support\FamaAsset::url('fama-ui/css/search.css') }}">
+    @endif
     {{ $styles ?? '' }}
     @vite(['resources/js/app.js'])
 </head>

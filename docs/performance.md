@@ -12,12 +12,17 @@
 | Comment thread listing | **fixed count, size-independent** (same-shape threads at different sizes execute identical query counts) | `CommentThreadTest` |
 | Post detail page | < 15 queries | `HardeningSweepTest` |
 | Casting strip (warm cache) | < 10 queries | `HardeningSweepTest` |
+| Nav talent search (`/search/talents`, 8 rows) | **≤ 5 queries** (talents + skills + specialities + handles + media) | `TalentLookupTest` |
 
 The feed page hydrates its slice with **one `whereIn` + `FIELD()`** and eager-loads the full graph
 (author.media, media, skills, project.media, mentions.mentioned, linkedUrls.preview, constrained
 `viewerLike`); the viewer's like/follow state always resolves in bulk (`viewerLike` eager
 constraint, `FollowService::isFollowing` keyed map) — never per row. `preventLazyLoading` is on in
 non-production, so any regression throws.
+
+The nav talent search (ADR-AU) matches words with `LIKE '%…%'` (plus `EXISTS` over skills, specialities and social
+handles) — a scan of the public talents, fine at today's size. Past a few thousand public talents, move the word
+match to a FULLTEXT index on `display_name`/`slug` and keep the EXISTS clauses for the catalog fields.
 
 ## EXPLAIN evidence (MySQL, seeded dev DB, 2026-07-22)
 

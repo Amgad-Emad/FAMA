@@ -14,12 +14,13 @@ that walks a brand and a talent through booking, quoting, contracting, payment, 
 **UI: the fama-ui design (2026-10-12, ADR-AB).** Talent, feed, public profile, auth and error pages use the
 client's fama-ui kit (`public/fama-ui/`, `<x-fama.layout>`), synced to the co-founder's prototype as of 1 Nov
 2026 and the 12–13 Nov review (ADR-AD, ADR-AE). Talent nav: a **side bar** on wide screens, portfolio first
-(account · Create · Your work: Projects · Credits · Your profile: Edit profile · View profile · Community: Feed ·
-Notifications · Activity), a top bar ≤1100px. New talents start a **guided onboarding** (`/talent/welcome`, ADR-AR: You · What you do · Your
+(account · Create · Search · Your work: Projects · Credits · Your profile: Edit profile · View profile · Community: Feed ·
+Notifications · Activity), a top bar ≤1100px. **Search** (⌘K / Ctrl+K) finds any public talent by name, username,
+profile or social link, skill, speciality or city (ADR-AU). New talents start a **guided onboarding** (`/talent/welcome`, ADR-AR: You · What you do · Your
 story · Your work · Go Live). A talent signs in to **Projects** once the profile is done, to the onboarding while
 an essential step is missing, else to Profile; **going Live = three saved steps** (name, a skill with a speciality, city — no admin review,
 ADR-AC). Skills: the prototype's **41 skills / 195 specialities** (`database/data/skill-catalog.php`, ADR-AF).
-Full Pest suite **968/968 green**.
+Full Pest suite **1066/1066 green**.
 
 Demo logins (password `password`): `talent-demo@fama.test` (every screen populated), `talent-new@fama.test`
 (Private — the go-Live steps), `brand-demo@fama.test`, `admin-demo@fama.test` (at `/admin/login`).

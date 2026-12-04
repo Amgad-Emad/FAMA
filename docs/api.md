@@ -120,7 +120,7 @@ controllers, form requests, actions and Resources**. Reads are public; writes re
 `auth:sanctum` (talent/brand tokens; `CurrentActor` resolves the sanctum tokenable). No sessions —
 no intent replay; guests simply get the 401 envelope. 34 routes.
 
-**Endpoint count: 236** — 166 pre-feed web endpoints (incl. `GET /talent/dashboard/views`,
+**Endpoint count: 237** — 167 pre-feed web endpoints (incl. `GET /search/talents` (ADR-AU), `GET /talent/dashboard/views`,
 `PATCH /talent/profile/sections/universal-position`, the 8 Projects endpoints (ADR-X), the 5 speciality
 endpoints (ADR-Y), the 12 portfolio-section endpoints (ADR-Z) and the 9 project endpoints added by
 ADR-AA: 3 × media, 3 × owner-side credits, 3 × credited-person side. Discovery's `filter[...]` params
@@ -180,6 +180,7 @@ Contracts). The old standalone Professions + Account tabs are folded into it (AD
 
 | Area | Method + path | Purpose |
 |---|---|---|
+| Find a talent | `GET /search/talents?q=` | nav search (ADR-AU): public profiles by name, @username, Fama/social link, skill, speciality, place; 8 rows `{username, display_name, avatar_url, skill, place, is_verified, url, matched{key,label,value}}`; outside the `/talent` prefix, `auth:talent`, 60/min |
 | Home | `GET /talent/dashboard` | status overview (visibility switch, views KPI + weekly delta, contracts slot) |
 | Home | `GET /talent/dashboard/views?range=7d\|30d\|90d\|all` | bucketed view series for the KPI chart ('all' = since profile creation; bad range → 422) |
 | Profile | `GET /talent/profile` · `PATCH /talent/profile` | editor shell · update core fields (incl. `slug`, shown as **Username**) |

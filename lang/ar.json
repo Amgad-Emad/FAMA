@@ -1490,5 +1490,15 @@
     "e.g. Views on the film": "مثلًا: مشاهدات الفيلم",
     "Up to four": "حتى أربعة",
     "Remove the image": "إزالة الصورة",
-    "Remove the photo": "إزالة الصورة"
+    "Remove the photo": "إزالة الصورة",
+    "Find a talent": "ابحث عن موهبة",
+    "Name, @username, profile link, skill or city": "الاسم، ‎@اسم المستخدم، رابط الملف، المهارة أو المدينة",
+    "No public profile matches “:q”.": "لا يوجد ملف عام يطابق «:q».",
+    "Too many searches — wait a moment.": "عمليات بحث كثيرة — انتظر لحظة.",
+    "Search failed. Try again.": "تعذّر البحث. حاول مرة أخرى.",
+    "Profile link": "رابط الملف",
+    "Social": "حساب اجتماعي",
+    "Speciality": "التخصص",
+    "Based in": "مقيم في",
+    "Match": "تطابق"
 }

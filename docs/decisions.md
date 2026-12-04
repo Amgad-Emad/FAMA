@@ -974,3 +974,35 @@
 - **Consequences:** autosave never changes visibility. Going public → draft re-resolves the featured project. A
   pending credit taken through draft → shared twice is asked again (no notified-at column; acceptable).
 
+## ADR-AU — Find a talent from the nav (2026-12-04)
+- **Status:** Accepted (owner request: "search about talent in the side bar by username or profile link or all the
+  things we can find him by").
+- **Context:** the only way to reach another talent was the feed or a link someone shared; Discovery is off in V1
+  (`features.discover`) and only filters, it doesn't look anyone up.
+- **Decision:** one **Search** entry in the side bar (and a round search button in the top bar ≤1100px, plus
+  ⌘K / Ctrl+K and "/") opens ONE dialog that looks talents up as you type. One box accepts every way you can name
+  someone:
+  - a **Fama link** — any host, with or without scheme, locale (`/ar/…`) or a project path (`/{slug}/work/{id}`
+    finds the project's owner) → that exact username;
+  - **@handle** → that username or a social handle;
+  - a **social link** (Instagram, TikTok, Behance, LinkedIn, X, YouTube, Vimeo, Facebook, Pinterest, Dribbble,
+    Snapchat) → whoever listed that handle on that platform; with no exact hit it falls back to the handle as a
+    word (people reuse handles) and the row says which account matched;
+  - **words** — EVERY word must match one of: username, display name, social handle, skill (EN/AR name or slug),
+    speciality (EN/AR), city/country, headline (EN/AR). Dots, dashes, underscores and spaces are the same character
+    ("dr.webster" finds Dr. Webster). Words without a letter or digit are dropped (`%`, `_`).
+- **Only public profiles** (`is_published`, i.e. Live) are ever found — Draft, Private, Suspended and deleted
+  accounts never appear, the same rule as the public profile page. Signed-in talents only (`auth:talent`,
+  60/min `talent-lookup` limiter); guests and the public nav get nothing.
+- **Ranking:** one SQL score (exact username 100 ≫ username prefix 60 ≫ name-word prefix 55 ≫ social-handle prefix
+  40 ≫ skill 30 ≫ contains/speciality 25 ≫ place 20 ≫ headline 10; a multi-word phrase that starts the name +60),
+  then verified, then most viewed. 8 rows, each with a "matched by" tag when the name alone doesn't explain it.
+- **Where:** `App\Support\TalentLookupTerm` (parsing — pure), `App\Queries\TalentLookup` (THE who-and-in-what-order;
+  eager-loaded, fixed query count), `TalentLookupController` → `GET /search/talents?q=` (`talents.lookup`),
+  `TalentLookupResource`; UI `components/fama/partials/talent-search` + `famaTalentSearch`
+  (`resources/js/ui/search.js`) + `public/fama-ui/css/search.css` (linked only for signed-in talents).
+- **Consequences:** a new profile field that people should be findable by goes into `TalentLookup::conditions()`
+  (+ `reason()`), nowhere else. When `features.discover` returns, the lookup stays the quick "jump to a person"
+  tool and Discovery stays the browse-and-filter one. LIKE '%…%' scans are fine at today's size; past a few
+  thousand public talents move words to a FULLTEXT index (noted in docs/performance.md).
+

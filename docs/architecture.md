@@ -298,6 +298,12 @@ through `x-public-layout`. All resolve **published** talents only.
   equipment, software, free-text) map to `filter[...]` params; results are paginated, eager-loaded
   (`talentTypes` + `media`), and shaped by `TalentCardResource`. Backed by the Phase 1C search indexes
   (see docs/schema.md).
+- **Find a talent** (ADR-AU, the nav search) — `components/fama/partials/talent-search` (one native `<dialog>` opened
+  from the side bar, the top bar, ⌘K/Ctrl+K or "/"; `famaTalentSearch` in `resources/js/ui/search.js`) →
+  `GET /search/talents` (`Talent\TalentLookupController`, thin) → `App\Support\TalentLookupTerm` (parses a Fama link,
+  social link, @handle or words) → `App\Queries\TalentLookup` (public profiles only; every word must match a
+  field; one SQL score; eager-loaded) → `TalentLookupResource`. Different job from Discovery: jump to a person, not
+  browse a filtered list.
 
 ## Contract engine (Phase 1E — shared infrastructure)
 
