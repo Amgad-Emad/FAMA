@@ -12,6 +12,8 @@
 | Comment thread listing | **fixed count, size-independent** (same-shape threads at different sizes execute identical query counts) | `CommentThreadTest` |
 | Post detail page | < 15 queries | `HardeningSweepTest` |
 | Casting strip (warm cache) | < 10 queries | `HardeningSweepTest` |
+| Admin talent statistics (`/admin/moderation/talents/{t}/stats`) | **fixed count, traffic-independent** (one grouped query per breakdown) | `TalentVisitStatsTest` |
+| Admin dashboard profile visits (`/admin/dashboard/visits`) | fixed count: the same grouped queries unscoped by talent (served by the `visited_at` index) + one top-10 group + one eager talents/media load | `TalentVisitStatsTest` |
 | Nav talent search (`/search/talents`, 8 rows) | **≤ 5 queries** (talents + skills + specialities + handles + media) | `TalentLookupTest` |
 
 The feed page hydrates its slice with **one `whereIn` + `FIELD()`** and eager-loads the full graph

@@ -9,6 +9,7 @@ use App\Models\Talent;
 use App\Models\TalentType;
 use App\Services\FollowService;
 use App\Support\ProfileSections;
+use App\Support\VisitSource;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
@@ -44,7 +45,8 @@ class TalentProfileController extends Controller
         // The owner previewing their own profile is not a view (and an
         // unpublished profile is only ever seen by its owner).
         if (! $this->isOwner($talent) && ! $this->isStaff()) {
-            TalentProfileViewed::dispatch($talent);
+            // ADR-AV: the visit is classified here (where from, country) and recorded by RecordProfileVisit.
+            TalentProfileViewed::dispatch($talent, VisitSource::fromRequest(request()));
         }
 
         // The viewer's follow state (one bulk query) so the CTA reflects it.

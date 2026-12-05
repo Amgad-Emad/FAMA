@@ -132,6 +132,15 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // Profile visit analytics (ADR-AV): a failed visit write never breaks the profile page — it lands here.
+        'analytics' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/analytics.log'),
+            'level' => env('LOG_LEVEL', 'debug'),
+            'days' => env('LOG_DAILY_DAYS', 14),
+            'replace_placeholders' => true,
+        ],
+
         'auth' => [
             'driver' => 'daily',
             'path' => storage_path('logs/auth.log'),

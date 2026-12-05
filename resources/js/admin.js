@@ -21,6 +21,88 @@ document.addEventListener('alpine:init', () => {
         return `${PILL_BASE} ${tone}`;
     });
 
+    // --- Profile visit statistics panel (ADR-AV) ------------------------------
+    // Shared by the moderation drawer (one talent) and the dashboard (every
+    // talent, or one picked talent): state + the partial's helpers. A sequence
+    // number drops a slow answer the admin has already moved away from.
+    const visitStatsMixin = () => ({
+        stats: { range: '30d', data: null, loading: false, error: '', seq: 0 },
+        async fetchStats(url, range, reset = false) {
+            const seq = ++this.stats.seq;
+            this.stats = { ...this.stats, range, loading: true, error: '', ...(reset ? { data: null } : {}) };
+            try {
+                const { data } = await get(url);
+                if (seq === this.stats.seq) this.stats = { ...this.stats, data, loading: false };
+            } catch (e) {
+                if (seq === this.stats.seq) this.stats = { ...this.stats, loading: false, error: e?.message || 'Could not load statistics.' };
+            }
+        },
+        /** Bar height (%) of a series point against the period's busiest bucket. */
+        statsBar(visits) {
+            const max = Math.max(1, ...(this.stats.data?.series?.points || []).map((p) => p.visits));
+            return visits ? Math.max(4, Math.round((visits / max) * 100)) : 0;
+        },
+        /** One colour per channel: Inside Fama = accent, Direct link = ink, Other sites = success. */
+        statsTone(channel) {
+            return { internal: 'bg-accent', direct: 'bg-ink', external: 'bg-success' }[channel] || 'bg-subtle';
+        },
+    });
+
+    // --- Dashboard: Profile visits (ADR-AV) ----------------------------------
+    // Every talent together by default; the picker (searches the moderation
+    // talents list) or a row of the "Most visited" list narrows it to one talent.
+    Alpine.data('adminVisits', () => ({
+        ...visitStatsMixin(),
+        talent: null,          // {id, display_name, slug, avatar_url} or null = all talents
+        query: '',
+        results: [],
+        searching: false,
+        pickerOpen: false,
+        active: -1,
+        searchTimer: null,
+        searchSeq: 0,
+
+        init() { this.loadStats(this.stats.range, true); },
+        loadStats(range, reset = false) {
+            const talent = this.talent ? `&talent=${this.talent.id}` : '';
+            return this.fetchStats(`/admin/dashboard/visits?range=${encodeURIComponent(range)}${talent}`, range, reset);
+        },
+        statsRange(range) { this.loadStats(range); },
+        /** Narrow to one talent (null = back to every talent). */
+        pick(talent) {
+            this.talent = talent;
+            this.pickerOpen = false;
+            this.query = '';
+            this.results = [];
+            this.loadStats(this.stats.range, true);
+        },
+        onQuery() {
+            clearTimeout(this.searchTimer);
+            const q = this.query.trim();
+            this.active = -1;
+            if (!q) { this.results = []; this.searching = false; return; }
+            this.searching = true;
+            this.searchTimer = setTimeout(async () => {
+                const seq = ++this.searchSeq;
+                try {
+                    const { data } = await get(`/admin/moderation/talents?q=${encodeURIComponent(q)}`);
+                    if (seq === this.searchSeq) this.results = (data || []).slice(0, 8);
+                } catch (e) {
+                    if (seq === this.searchSeq) this.results = [];
+                } finally {
+                    if (seq === this.searchSeq) this.searching = false;
+                }
+            }, 250);
+        },
+        onKey(e) {
+            if (e.key === 'ArrowDown') { e.preventDefault(); this.active = Math.min(this.results.length - 1, this.active + 1); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); this.active = Math.max(-1, this.active - 1); }
+            else if (e.key === 'Enter' && this.results[this.active]) { e.preventDefault(); this.pick(this.results[this.active]); }
+            else if (e.key === 'Escape') { this.pickerOpen = false; }
+        },
+        initials(name) { return String(name || '?').split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase(); },
+    }));
+
     // --- Contract-flow list -----------------------------------------------------
     Alpine.data('adminFlows', () => ({
         flows: [],
@@ -415,6 +497,7 @@ document.addEventListener('alpine:init', () => {
             this.detailLoading = true;
             this.detail = { id: row.id };
             this.$nextTick(() => { this.drawerOpen = true; });
+            if (this.detailKind === 'talents') this.loadStats(row.id, this.stats.range || '30d', true);
             try {
                 const { data } = await get(`/admin/moderation/${this.detailKind}/${row.id}`);
                 this.detail = data;
@@ -423,6 +506,15 @@ document.addEventListener('alpine:init', () => {
                 if (e instanceof ApiError) window.alert(e.message);
             } finally { this.detailLoading = false; }
         },
+        // --- Talent Statistics (ADR-AV) --------------------------------------
+        // Profile visits for the talent in the drawer: loaded alongside the
+        // detail, re-fetched per range (shared panel: visitStatsMixin).
+        ...visitStatsMixin(),
+        async loadStats(id, range, reset = false) {
+            await this.fetchStats(`/admin/moderation/talents/${id}/stats?range=${encodeURIComponent(range)}`, range, reset);
+        },
+        /** The panel's range pills call this. */
+        statsRange(range) { this.loadStats(this.detail.id, range); },
         closeDetail() {
             if (!this.detail) return;
             this.drawerOpen = false;

@@ -4,7 +4,8 @@
     with the change against the previous period + sparklines, and one large chart
     with a metric switch (adminInsights in resources/js/admin.js; data from
     AdminInsightsService, first range server-rendered). Then the verification
-    funnel, the skills mix, marketplace cards (feature-gated), governance links
+    funnel, profile visits across every talent or one picked talent (adminVisits,
+    ADR-AV), the skills mix, marketplace cards (feature-gated), governance links
     and recent activity.
 --}}
 @php
@@ -197,6 +198,69 @@
             </div>
         </section>
 
+        {{-- ── Profile visits (ADR-AV): every talent, or one picked talent ── --}}
+        @can('moderate-content')
+            <section x-data="adminVisits()" aria-labelledby="visitsTitle">
+                <div class="mb-4 flex flex-wrap items-end justify-between gap-4">
+                    <div>
+                        <h2 id="visitsTitle" class="font-display text-2xl text-ink">{{ __('Profile visits') }}</h2>
+                        <p class="mt-1 text-sm text-muted">
+                            <span x-show="!talent">{{ __('Every talent together — how visitors arrive, from which sites and countries.') }}</span>
+                            <span x-show="talent" x-cloak>{{ __('Showing one talent.') }} <button type="button" class="font-semibold text-accent-ink hover:underline" @click="pick(null)">{{ __('Back to all talents') }}</button></span>
+                        </p>
+                    </div>
+
+                    {{-- Talent picker: "All talents" or search by name, @username or email --}}
+                    <div class="relative w-full sm:w-96" @click.outside="pickerOpen = false">
+                        <template x-if="talent && !pickerOpen">
+                            <div class="flex items-center gap-2.5 rounded-pill border border-ink bg-surface py-1.5 pe-2 ps-1.5">
+                                <span class="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-pill bg-accent-weak text-[11px] font-semibold text-accent-ink">
+                                    <template x-if="talent.avatar_url"><img :src="talent.avatar_url" alt="" class="h-full w-full object-cover"></template>
+                                    <template x-if="!talent.avatar_url"><span x-text="initials(talent.display_name)"></span></template>
+                                </span>
+                                <span class="min-w-0 flex-1"><span class="block truncate text-sm font-semibold text-ink" x-text="talent.display_name || talent.slug"></span><span class="block truncate font-mono text-[11px] text-subtle" x-text="'@' + talent.slug"></span></span>
+                                <button type="button" class="rounded-pill px-2.5 py-1 text-xs font-semibold text-muted hover:bg-elevated hover:text-ink" @click="pickerOpen = true; $nextTick(() => $refs.visitsQuery.focus())">{{ __('Change') }}</button>
+                                <button type="button" class="grid h-7 w-7 place-items-center rounded-pill text-muted hover:bg-elevated hover:text-ink" @click="pick(null)" aria-label="{{ __('Show all talents') }}">
+                                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg>
+                                </button>
+                            </div>
+                        </template>
+                        <template x-if="!talent || pickerOpen">
+                            {{-- The input IS the field (fama-admin styles every input with its own border + focus ring) --}}
+                            <div class="relative">
+                                <svg class="pointer-events-none absolute start-4 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>
+                                <input type="text" x-ref="visitsQuery" x-model="query" @input="onQuery()" @focus="pickerOpen = true" @keydown="onKey($event)"
+                                       role="combobox" :aria-expanded="(pickerOpen && query.trim() !== '').toString()" aria-controls="visitsTalentList" autocomplete="off"
+                                       aria-label="{{ __('Check one talent by name, @username or email') }}" title="{{ __('Search by name, @username or email') }}"
+                                       placeholder="{{ __('Check one talent…') }}"
+                                       class="h-11 w-full rounded-pill! border border-line bg-surface ps-11 pe-4 text-sm text-ink placeholder:text-subtle">
+                            </div>
+                        </template>
+                        <div x-show="pickerOpen && query.trim() !== ''" x-cloak id="visitsTalentList" role="listbox"
+                             class="absolute inset-x-0 top-full z-20 mt-2 max-h-80 overflow-auto rounded-[16px] border border-line bg-surface p-1.5 shadow-e2">
+                            <p x-show="searching && !results.length" class="px-3 py-3 text-sm text-muted">{{ __('Searching…') }}</p>
+                            <p x-show="!searching && !results.length" class="px-3 py-3 text-sm text-muted">{{ __('No talent matches.') }}</p>
+                            <template x-for="(r, i) in results" :key="r.id">
+                                <button type="button" role="option" :aria-selected="(active === i).toString()" @click="pick(r)" @mouseenter="active = i"
+                                        class="flex w-full items-center gap-2.5 rounded-[12px] px-2.5 py-2 text-start" :class="active === i ? 'bg-elevated' : ''">
+                                    <span class="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-pill bg-accent-weak text-[11px] font-semibold text-accent-ink">
+                                        <template x-if="r.avatar_url"><img :src="r.avatar_url" alt="" class="h-full w-full object-cover"></template>
+                                        <template x-if="!r.avatar_url"><span x-text="initials(r.display_name)"></span></template>
+                                    </span>
+                                    <span class="min-w-0 flex-1"><span class="block truncate text-sm font-semibold text-ink" x-text="r.display_name || r.slug"></span><span class="block truncate font-mono text-[11px] text-subtle" x-text="'@' + r.slug"></span></span>
+                                    <span :class="$pill(r.trashed ? 'deleted' : r.status)" x-text="$statusLabel(r.trashed ? 'deleted' : r.status)"></span>
+                                </button>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="rounded-[20px] border border-line bg-surface">
+                    @include('admin.moderation.partials.talent-stats', ['wide' => true])
+                </div>
+            </section>
+        @endcan
+
         {{-- ── Funnel + skills ──────────────────────────────────────────── --}}
         <div class="grid gap-4 lg:grid-cols-2">
             <section class="rounded-[20px] border border-line bg-surface p-6 sm:p-7">
@@ -228,15 +292,61 @@
                 <h2 class="flex items-center justify-between gap-3 font-display text-xl text-ink">{{ __('Skills mix') }}
                     <x-admin.info :text="__('How many talents hold each skill right now. A talent with several skills counts once per skill, so the numbers can add up to more than the number of talents.')" /></h2>
                 <p class="mt-1 text-sm text-muted">{{ __('How many talents hold each skill (a talent can hold several).') }}</p>
-                <ul class="mt-6 space-y-3">
-                    @foreach ($skillsMix as $skill)
-                        <li class="grid grid-cols-[minmax(0,9rem)_1fr_auto] items-center gap-3 text-sm">
-                            <span class="truncate font-medium text-ink">{{ $skill['name'] }}</span>
-                            <span class="h-2.5 overflow-hidden rounded-pill bg-elevated"><span class="block h-full rounded-pill bg-accent" style="width:{{ max(round($skill['value'] / $skillTop * 100), $skill['value'] ? 3 : 0) }}%"></span></span>
-                            <span class="w-8 text-end font-semibold text-ink">{{ $skill['value'] }}</span>
-                        </li>
-                    @endforeach
-                </ul>
+                @php
+                    // The busiest skills show; the rest (and every skill nobody holds yet) fold behind "Show more".
+                    $skillsHeld = collect($skillsMix)->filter(fn ($s) => $s['value'] > 0)->values();
+                    $skillsTop = $skillsHeld->take(8);
+                    $skillsMore = $skillsHeld->slice(8)->values();
+                    $skillsEmpty = collect($skillsMix)->filter(fn ($s) => ! $s['value'])->values();
+                    $skillsHidden = $skillsMore->count() + $skillsEmpty->count();
+                    $skillRow = fn ($skill) => '<li class="grid grid-cols-[minmax(0,9rem)_1fr_auto] items-center gap-3 text-sm">'
+                        .'<span class="truncate font-medium text-ink">'.e($skill['name']).'</span>'
+                        .'<span class="h-2.5 overflow-hidden rounded-pill bg-elevated"><span class="block h-full rounded-pill bg-accent" style="width:'.max(round($skill['value'] / $skillTop * 100), 3).'%"></span></span>'
+                        .'<span class="w-8 text-end font-semibold text-ink">'.$skill['value'].'</span></li>';
+                @endphp
+                <div x-data="{ more: false }">
+                    <ul class="mt-6 space-y-3">
+                        @foreach ($skillsTop as $skill){!! $skillRow($skill) !!}@endforeach
+                    </ul>
+                    @if ($skillsTop->isEmpty())
+                        <p class="mt-6 rounded-[14px] bg-bg px-4 py-5 text-center text-sm text-muted">{{ __('No talent holds a skill yet.') }}</p>
+                    @endif
+
+                    @if ($skillsHidden)
+                        {{-- Folded part: grid-rows 0fr → 1fr animates the height without a plugin --}}
+                        <div id="skillsMore" class="grid transition-[grid-template-rows] duration-300 ease-out" :class="more ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'">
+                            <div class="min-h-0 overflow-hidden" :inert="!more">
+                                @if ($skillsMore->isNotEmpty())
+                                    <ul class="mt-3 space-y-3">
+                                        @foreach ($skillsMore as $skill){!! $skillRow($skill) !!}@endforeach
+                                    </ul>
+                                @endif
+                                @if ($skillsEmpty->isNotEmpty())
+                                    <div class="mt-5 rounded-[16px] border border-dashed border-line-strong bg-bg p-4">
+                                        <p class="flex items-baseline justify-between gap-3 text-sm">
+                                            <span class="font-semibold text-ink">{{ __('No talents yet') }}</span>
+                                            <span class="text-xs text-subtle">{{ trans_choice(':count skill|:count skills', $skillsEmpty->count(), ['count' => $skillsEmpty->count()]) }}</span>
+                                        </p>
+                                        <ul class="mt-3 flex flex-wrap gap-1.5">
+                                            @foreach ($skillsEmpty as $skill)
+                                                <li class="rounded-pill border border-line bg-surface px-2.5 py-1 text-xs text-muted">{{ $skill['name'] }}</li>
+                                            @endforeach
+                                        </ul>
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+
+                        <div class="mt-5 flex justify-center border-t border-line pt-4">
+                            <button type="button" @click="more = !more" :aria-expanded="more.toString()" aria-controls="skillsMore"
+                                    class="group inline-flex items-center gap-2 rounded-pill border border-line bg-surface px-4 py-2 text-sm font-semibold text-ink transition hover:border-ink">
+                                <span x-show="!more">{{ __('Show more') }} <span class="ms-0.5 rounded-pill bg-elevated px-1.5 py-0.5 text-xs font-semibold text-muted">+{{ $skillsHidden }}</span></span>
+                                <span x-show="more" x-cloak>{{ __('Show less') }}</span>
+                                <svg class="h-4 w-4 text-muted transition-transform duration-300" :class="more ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
+                            </button>
+                        </div>
+                    @endif
+                </div>
             </section>
         </div>
 

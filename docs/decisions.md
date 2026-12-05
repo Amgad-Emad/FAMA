@@ -1006,3 +1006,35 @@
   tool and Discovery stays the browse-and-filter one. LIKE '%…%' scans are fine at today's size; past a few
   thousand public talents move words to a FULLTEXT index (noted in docs/performance.md).
 
+## ADR-AV — Profile visit statistics for admins (2026-12-04)
+- **Status:** Accepted (owner request: per-talent statistics in the admin — how many visited, how many through the
+  Fama website vs their own link, the source (Facebook …) and the visitors' countries).
+- **Context:** only a daily view counter existed (`talent_profile_views`) — no source, no country.
+- **Decision:** record one row per public-profile visit in `talent_profile_visits`, classified at request time by
+  `App\Support\VisitSource` (THE classifier):
+  - **channel** — *Inside Fama* (the referrer is a Fama page; the page decides the source: feed, search, a profile, a
+    project, a post, notifications, dashboard), *Direct link* (no referrer: typed, bookmarked, pasted from a chat or
+    an app that strips it), *Other sites & apps* (any other referrer);
+  - **source** — strongest signal first: our `?via=search` tag (added by the nav search, stripped from the address
+    bar), `utm_source`, the Referer (web hosts incl. country Google domains and webmail; `android-app://` packages),
+    then the in-app browser's user agent (Instagram/Facebook/TikTok often send no referrer) → else `direct`;
+  - **country** — Cloudflare's `CF-IPCountry` (config `analytics.country_header`), no IP lookup; **device** from UA.
+- **Privacy:** no IP address, no name and no cookie stored. `visitor_hash` = sha256(app key + date + IP + UA), so a
+  visitor is only recognisable within one day — "unique visitors" are unique per day. Bots, crawlers and link-preview
+  fetchers (facebookexternalhit, WhatsApp, Twitterbot …), the owner and staff previews are never recorded. Rows are
+  deleted after 730 days. The Privacy Policy (EN + AR, section 4) says exactly this.
+- **Admin UI:** the moderation talent drawer gets a **Statistics** section (range 7d · 30d · 90d · 1y · All): visits,
+  unique visitors, all-time views, a visits chart, How they arrived (three channels), Sources, Referring websites,
+  Countries (flags), Devices, and "tracked since". `GET /admin/moderation/talents/{talent}/stats` (moderate-content) →
+  `TalentVisitStatsService` (one grouped query per breakdown — fixed query count).
+- **Dashboard (amended 2026-12-05, owner request):** the admin dashboard has a **Profile visits** section with the
+  same panel for EVERY talent together (+ "Most visited talents", top 10) and a talent picker (searches the moderation
+  talents list by name, @username or email) or a click on a Most-visited row to check ONE talent there.
+  `GET /admin/dashboard/visits?range=&talent=` (moderate-content) → `TalentVisitStatsService::platform()` /
+  `forTalent()`. Platform-wide "unique visitors" = distinct (talent, one-day fingerprint): one person reading two
+  profiles counts twice. The panel partial is shared (`admin/moderation/partials/talent-stats`, `wide` for the page).
+- **Consequences:** history before 2026-12-04 has no source/country (the all-time counter still shows it). A new
+  traffic source = one line in `VisitSource::HOSTS` (+ `LABELS`). Listener failures never break the profile page
+  (logged to `analytics`). If the site ever stops running behind Cloudflare, point `ANALYTICS_COUNTRY_HEADER` at the
+  new CDN's geo header or countries read "Unknown".
+

@@ -20,7 +20,8 @@ profile or social link, skill, speciality or city (ADR-AU). New talents start a 
 story · Your work · Go Live). A talent signs in to **Projects** once the profile is done, to the onboarding while
 an essential step is missing, else to Profile; **going Live = three saved steps** (name, a skill with a speciality, city — no admin review,
 ADR-AC). Skills: the prototype's **41 skills / 195 specialities** (`database/data/skill-catalog.php`, ADR-AF).
-Full Pest suite **1066/1066 green**.
+Admins see **per-talent visit statistics** (sources, countries, devices) in the moderation drawer (ADR-AV).
+Full Pest suite **1083/1083 green**.
 
 Demo logins (password `password`): `talent-demo@fama.test` (every screen populated), `talent-new@fama.test`
 (Private — the go-Live steps), `brand-demo@fama.test`, `admin-demo@fama.test` (at `/admin/login`).

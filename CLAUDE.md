@@ -1339,4 +1339,21 @@ username/name/social handle/skill/speciality/place/headline (EN+AR JSON, lower-c
 equal, one SQL score + verified + views, 8 rows eager-loaded with a "matched by" reason. A new findable field goes
 into `TalentLookup::conditions()` + `reason()` only. WATCH OUT: `.dlg>div` in ds.css pads every dialog child 32px —
 the search bar overrides it with `dialog.fx-find>.fx-find-bar`; Esc in the input is handled explicitly.
+PROFILE VISIT STATISTICS (2026-12-04, ADR-AV; suite 1083 green, fresh migrate+seed exits 0). Every public-profile visit
+→ one `talent_profile_visits` row (channel internal|direct|external · source · referrer_host · country · device ·
+visitor_hash). `App\Support\VisitSource` is THE classifier (`?via=search` tag → utm_source → Referer incl.
+android-app:// → in-app UA → direct; country = `analytics.country_header`, default CF-IPCountry; bots/link-preview
+fetchers flagged); `TalentProfileViewed` now carries a `ProfileVisitData` (optional 2nd arg) built in
+TalentProfileController@show (owner/staff never dispatch); `RecordProfileVisit` writes it (try/catch → `analytics`
+log — must never break the page). NO IP, NO cookie: visitor_hash = sha256(app key+date+IP+UA) → unique visitors are
+per day. Admin: moderation talent drawer **Statistics** section (partial admin/moderation/partials/talent-stats,
+`loadStats/statsBar/statsTone` in admin.js) ← `GET /admin/moderation/talents/{talent}/stats?range=` (moderate-content)
+← `TalentVisitStatsService` (fixed query count). Retention `analytics.retention_days` (730) via
+`analytics:prune-visits` daily 04:05. Privacy Policy §4 describes this (EN+AR) — change it together with the data.
+Admin DASHBOARD (2026-12-05): **Profile visits**
+section = the same panel for every talent (`TalentVisitStatsService::platform()`, + top-10 Most visited) with a talent
+picker (moderation talents search) → `GET /admin/dashboard/visits?range=&talent=`; ONE panel partial (`wide` flag) +
+`visitStatsMixin` shared by drawer and dashboard — each host defines `statsRange(range)` (and `pick()` on the dashboard).
+Nav-search result links carry `?via=search`; search.js strips it from the address bar. WATCH OUT in tests: the HTTP
+test client keeps headers between requests — `flushHeaders()` before each simulated visit.
 

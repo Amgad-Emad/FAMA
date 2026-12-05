@@ -13,3 +13,4 @@ Artisan::command('inspire', function () {
 Schedule::command('feed:reconcile-counters')->dailyAt('03:10');
 Schedule::command('feed:prune')->dailyAt('03:40');
 Schedule::command('media:purge-trashed')->dailyAt('03:50');
+Schedule::command('analytics:prune-visits')->dailyAt('04:05'); // ADR-AV retention

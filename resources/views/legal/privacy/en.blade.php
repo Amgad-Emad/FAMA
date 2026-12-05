@@ -40,7 +40,7 @@
     <h3>Technical and usage information</h3>
     <ul>
         <li>Your IP address and browser details, kept with your sign-in session and used to protect the service (for example, to limit repeated requests).</li>
-        <li>A daily count of views on your profile. We count views; we do not record who viewed it.</li>
+        <li>Visits to public profiles: when someone opens a profile we record the date, how they arrived (from a Fama page, by opening the link directly, or from another site or app such as Facebook, Instagram, WhatsApp or Google), the country Cloudflare reports for their connection, and the type of device. We do not store the visitor’s IP address or name, and we set no cookie for this; to count unique visitors we keep a one-way code that changes every day. Fama staff use these statistics to understand how profiles are found. Visit records are deleted after two years.</li>
         <li>Which feed posts you have already seen, so the feed can show you new work.</li>
         <li>Your notifications, and the emails we send you.</li>
         <li>Server logs used to keep Fama running and secure.</li>

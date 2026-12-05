@@ -2,6 +2,27 @@
 
 Notable changes to the Fama project. Newest first.
 
+## 2026-12-05 — Profile visits on the admin dashboard (ADR-AV amended)
+- Admin dashboard → new **Profile visits** section: the same statistics for every talent together (visits, unique
+  visitors, all-time views, chart, how they arrived, sources, referring websites, countries, devices) plus **Most
+  visited talents**. Pick a talent (search by name, @username or email, or click a Most-visited row) to see that
+  talent's numbers in place; "Back to all talents" returns. `GET /admin/dashboard/visits`.
+- Dashboard **Skills mix** shows the 8 most-held skills; the rest fold behind an animated **Show more (+N)** — remaining
+  bars plus a "No talents yet" chip group for skills nobody holds. Full suite 1083 green.
+
+## 2026-12-04 — Profile visit statistics in the admin (ADR-AV)
+- Every public-profile visit is now recorded with **how it arrived** (inside Fama — feed, search, another profile,
+  a project… — / the direct link / another site or app: Facebook, Instagram, Google, WhatsApp, TikTok, LinkedIn,
+  X, email …), the visitor's **country** (Cloudflare) and **device**. No IP and no cookie are stored; bots, link
+  previews, the owner and staff are never counted; rows are kept two years.
+- Admin → Moderation → open a talent: a new **Statistics** section (7 days · 30 days · 90 days · 1 year · All) with
+  visits, unique visitors, all-time views, a chart, how they arrived, sources, referring websites, countries with
+  flags and devices.
+- New: `talent_profile_visits` table, `App\Support\VisitSource`, `RecordProfileVisit`, `TalentVisitStatsService`,
+  `GET /admin/moderation/talents/{talent}/stats`, `analytics:prune-visits` (daily), `config/analytics.php`,
+  `analytics` log channel; demo visits for the demo talent; Privacy Policy section 4 updated (EN + AR). 14 new tests;
+  full suite 1080 green.
+
 ## 2026-12-04 — Find a talent from the nav (ADR-AU)
 - **Search** in the talent side bar (and a search button in the top bar on narrow screens; ⌘K / Ctrl+K or "/")
   opens a dialog that finds talents as you type — by name, username, @handle, their Fama profile or project link,

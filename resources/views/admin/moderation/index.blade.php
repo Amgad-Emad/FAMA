@@ -326,6 +326,11 @@
                             </div>
 
                             <div class="space-y-6 p-6 text-sm">
+                                {{-- Talents: profile-visit statistics (ADR-AV) --}}
+                                <template x-if="detailKind === 'talents'">
+                                    @include('admin.moderation.partials.talent-stats')
+                                </template>
+
                                 {{-- About: review body / bio / description --}}
                                 <template x-if="detail.body || detail.bio || detail.description">
                                     <section>

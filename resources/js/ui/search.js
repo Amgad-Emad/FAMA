@@ -13,6 +13,14 @@ import { get } from '../http';
 const MIN_CHARS = 2;
 const DEBOUNCE_MS = 180;
 
+// A profile opened from the search carries ?via=search so the visit is counted as "Fama search"
+// (ADR-AV). Drop it from the address bar once loaded, so a copied link doesn't carry it on.
+if (new URLSearchParams(window.location.search).has('via')) {
+    const clean = new URL(window.location.href);
+    clean.searchParams.delete('via');
+    window.history.replaceState(window.history.state, '', clean.pathname + clean.search + clean.hash);
+}
+
 document.addEventListener('alpine:init', () => {
     window.Alpine.data('famaTalentSearch', ({ url, strings = {} }) => ({
         q: '',

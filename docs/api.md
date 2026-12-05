@@ -120,7 +120,7 @@ controllers, form requests, actions and Resources**. Reads are public; writes re
 `auth:sanctum` (talent/brand tokens; `CurrentActor` resolves the sanctum tokenable). No sessions —
 no intent replay; guests simply get the 401 envelope. 34 routes.
 
-**Endpoint count: 237** — 167 pre-feed web endpoints (incl. `GET /search/talents` (ADR-AU), `GET /talent/dashboard/views`,
+**Endpoint count: 239** — 169 pre-feed web endpoints (incl. `GET /admin/dashboard/visits` + `GET /admin/moderation/talents/{talent}/stats` (ADR-AV), `GET /search/talents` (ADR-AU), `GET /talent/dashboard/views`,
 `PATCH /talent/profile/sections/universal-position`, the 8 Projects endpoints (ADR-X), the 5 speciality
 endpoints (ADR-Y), the 12 portfolio-section endpoints (ADR-Z) and the 9 project endpoints added by
 ADR-AA: 3 × media, 3 × owner-side credits, 3 × credited-person side. Discovery's `filter[...]` params
@@ -306,6 +306,8 @@ every action also re-authorizes + audits inside the Phase 3A service.
 | Specialities | `POST /admin/skills/{type}/specialities` · `PATCH …/{type}/specialities/reorder` · `PATCH /admin/specialities/{speciality}` · `PATCH …/{speciality}/active` | manage-flows | the controlled vocabulary (ADR-Y): add · reorder · edit copy/regional flag (**slug is locked**) · retire/reinstate (grandfathers existing claims — never a delete) |
 | Moderation | `GET /admin/moderation` + `/{talents,reviews,brands,brand-reviews,projects}` | moderate-content | queues (paginated JSON) |
 | Moderation actions | `PATCH …/{queue}/{id}/{action}` · `POST …/reviews/batch` | moderate-content | talents+brands `verify` (go-live gate, one-way) / suspend / publish / unpublish / delete… · batch approve/reject |
+| Talent statistics | `GET /admin/moderation/talents/{talent}/stats?range=7d\|30d\|90d\|365d\|all` | moderate-content | profile visits (ADR-AV): `visits`, `unique_visitors`, `lifetime_views`, `channels[]`, `sources[]`, `sites[]` (other-site hosts), `countries[]` (code/name/flag_url), `devices[]`, `series{bucket,points[]}`, `tracking_since`; bad range → 422 |
+| Dashboard profile visits | `GET /admin/dashboard/visits?range=7d\|30d\|90d\|365d\|all&talent={id?}` | moderate-content | ADR-AV for EVERY talent (`scope: platform`, + `top_talents[]` {id,display_name,slug,avatar_url,visits,pct}, top 10) or one talent (`scope: talent`, + `talent{}`; unknown id → 404); same fields as Talent statistics; bad range → 422 |
 | Delete review + notice | `POST /admin/moderation/reviews/{review}/delete` | moderate-content | soft-delete a review; emails the recipient a reason notice (`email`, `subject`, `reason`) |
 | Contract console | `GET /admin/contracts` · `GET …/data?status=` · `GET …/{contract}` · `GET …/thread` | intervene-contracts | list · filter · console · payload |
 | Contract intervene | `POST /admin/contracts/{contract}/{override,advance,nudge,reassign,cancel}` | intervene-contracts | override stuck step / act as admin / nudge / reassign / cancel |

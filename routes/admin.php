@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\ContractTemplateController;
 use App\Http\Controllers\Admin\FlowBuilderController;
 use App\Http\Controllers\Admin\ModerationController;
 use App\Http\Controllers\Admin\SkillController;
+use App\Http\Controllers\Admin\TalentStatsController;
 use App\Http\Controllers\Admin\SettingsController;
 use Illuminate\Support\Facades\Route;
 
@@ -26,6 +27,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 Route::get('/dashboard/insights', [DashboardController::class, 'insights'])->name('dashboard.insights');
+// Profile visits across every talent, or one picked talent (ADR-AV).
+Route::get('/dashboard/visits', [TalentStatsController::class, 'platform'])
+    ->middleware('can:moderate-content')->name('dashboard.visits');
 
 // --- Contract-flow builder (manage-flows) ---------------------------------------
 Route::middleware('can:manage-flows')->group(function () {
@@ -108,6 +112,9 @@ Route::middleware('can:moderate-content')->prefix('moderation')->name('moderatio
         ->whereIn('kind', ['talents', 'brands'])->whereNumber('id')
         ->whereIn('type', \App\Services\AccountNoticeService::TYPES)->name('notice');
     Route::get('/talents/{talent}', [ModerationController::class, 'showTalent'])->withTrashed()->name('talents.show');
+    // Profile-visit statistics for the drawer (ADR-AV): visits, sources, countries.
+    Route::get('/talents/{talent}/stats', TalentStatsController::class)
+        ->withTrashed()->name('talents.stats');
     Route::patch('/talents/{talent}/{action}', [ModerationController::class, 'moderateTalent'])
         ->withTrashed()->name('talents.action');
 

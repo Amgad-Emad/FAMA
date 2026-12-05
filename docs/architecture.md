@@ -305,6 +305,18 @@ through `x-public-layout`. All resolve **published** talents only.
   field; one SQL score; eager-loaded) → `TalentLookupResource`. Different job from Discovery: jump to a person, not
   browse a filtered list.
 
+## Profile visit analytics (ADR-AV)
+
+`TalentProfileController@show` classifies each public visit with `App\Support\VisitSource::fromRequest()` (channel ·
+source · referrer host · country from the CDN header · device · one-day visitor hash) and passes it on
+`TalentProfileViewed`; three listeners react — `IncrementProfileViewCount` (lifetime counter), `RecordDailyProfileView`
+(daily buckets) and `RecordProfileVisit` (one `talent_profile_visits` row; skips bots; failures logged to the
+`analytics` channel, never thrown). Admins read it in the moderation drawer's Statistics section through
+`Admin\TalentStatsController` → `TalentVisitStatsService`, and on the admin dashboard's Profile visits section
+(every talent via `platform()`, or one picked talent) through `TalentStatsController@platform`. Both UIs render the
+one partial `admin/moderation/partials/talent-stats` and spread `visitStatsMixin` (admin.js). `analytics:prune-visits`
+enforces retention.
+
 ## Contract engine (Phase 1E — shared infrastructure)
 
 The configurable brand ↔ talent contract loop. Admin-authored flows (`contract_flows` +

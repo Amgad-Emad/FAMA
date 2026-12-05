@@ -72,6 +72,7 @@ class ScreensDemoSeeder extends Seeder
 
         DB::transaction(function () use ($demo, $peers): void {
             $this->seedViews($demo);
+            $this->seedVisits($demo);
             $this->seedSocials($demo);
             $this->seedPractice($demo);
             $this->seedExperience($demo);
@@ -146,6 +147,65 @@ class ScreensDemoSeeder extends Seeder
 
         DB::table('talent_profile_views')->upsert($rows, ['talent_id', 'viewed_on'], ['views', 'updated_at']);
         $demo->forceFill(['view_count' => max((int) $demo->view_count, array_sum(array_column($rows, 'views')))])->save();
+    }
+
+    /**
+     * Per-visit analytics (ADR-AV) for the admin Statistics panel: the same 120 days
+     * as seedViews, spread over realistic sources, countries and devices
+     * (deterministic). Skipped when the demo already has visits (idempotent).
+     */
+    private function seedVisits(Talent $demo): void
+    {
+        if (DB::table('talent_profile_visits')->where('talent_id', $demo->id)->exists()) {
+            return;
+        }
+
+        $pick = function (array $weights, int $roll): mixed {
+            $roll %= array_sum($weights);
+            foreach ($weights as $value => $weight) {
+                if (($roll -= $weight) < 0) {
+                    return $value;
+                }
+            }
+
+            return array_key_first($weights);
+        };
+        // source => [channel, referrer host, weight]
+        $sources = [
+            'fama_feed' => ['internal', null, 22], 'fama_search' => ['internal', null, 10], 'fama_profile' => ['internal', null, 8],
+            'fama_project' => ['internal', null, 4], 'direct' => ['direct', null, 18], 'instagram' => ['external', 'l.instagram.com', 14],
+            'facebook' => ['external', 'l.facebook.com', 8], 'whatsapp' => ['external', null, 6], 'google' => ['external', 'google.com', 5],
+            'tiktok' => ['external', null, 3], 'linkedin' => ['external', 'linkedin.com', 2], 'other' => ['external', 'cairocreatives.com', 2],
+        ];
+        $countries = ['EG' => 50, 'AE' => 14, 'SA' => 12, 'GB' => 5, 'US' => 4, 'FR' => 3, 'LB' => 3, 'KW' => 2, '' => 7];
+        $devices = ['mobile' => 68, 'desktop' => 27, 'tablet' => 5];
+
+        $views = DB::table('talent_profile_views')->where('talent_id', $demo->id)
+            ->where('viewed_on', '>=', now()->subDays(119)->toDateString())->pluck('views', 'viewed_on');
+
+        $rows = [];
+        foreach ($views as $day => $count) {
+            for ($i = 0; $i < (int) $count; $i++) {
+                $seed = crc32($day.'#'.$i);
+                $source = $pick(array_map(fn ($s) => $s[2], $sources), $seed);
+                $country = $pick($countries, $seed >> 3);
+                $rows[] = [
+                    'talent_id' => $demo->id,
+                    'visited_at' => \Illuminate\Support\Carbon::parse($day)->addMinutes($seed % 1440),
+                    'channel' => $sources[$source][0],
+                    'source' => $source,
+                    'referrer_host' => $sources[$source][1],
+                    'country' => $country === '' ? null : $country,
+                    'device' => $pick($devices, $seed >> 5),
+                    // ~1 in 4 visits is a returning visitor that day
+                    'visitor_hash' => hash('sha256', 'demo|'.$day.'|'.($i % 4 === 3 ? $i - 1 : $i)),
+                ];
+            }
+        }
+
+        foreach (array_chunk($rows, 500) as $chunk) {
+            DB::table('talent_profile_visits')->insert($chunk);
+        }
     }
 
     /**

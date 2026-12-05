@@ -42,7 +42,8 @@ class TalentLookupResource extends BaseResource
             'skill' => $skill?->name,
             'place' => collect([$talent->base_city, $talent->base_country])->filter()->implode(', ') ?: null,
             'is_verified' => (bool) $talent->is_verified,
-            'url' => url($talent->slug),
+            // ADR-AV: tagged so the visit counts as "Fama search" (search.js strips it from the address bar).
+            'url' => url($talent->slug).'?via=search',
             'matched' => $matched ? [
                 'key' => $matched['key'],
                 'label' => __(self::MATCH_LABELS[$matched['key']] ?? 'Match'),

@@ -249,6 +249,16 @@ uploads via medialibrary, `embed_url` external, `caption` translatable).
   lifetime total. Read by `ProfileViewStatsService` for the dashboard views KPI (week-over-week
   delta) + expandable chart (`GET /talent/dashboard/views`). No history backfill — the series starts
   the day the table shipped.
+- **`talent_profile_visits`** (2026-12-04, ADR-AV, migration `2026_12_04_135604`): one row per public-profile
+  visit — `talent_id` FK (cascade), `visited_at`, `channel` (`internal` | `direct` | `external`), `source`
+  (`fama_feed`, `fama_search`, `fama_profile`, `fama_project`, `fama_post`, `fama_notifications`, `fama_dashboard`,
+  `fama_other`, `direct`, `facebook`, `instagram`, `google`, `whatsapp` … `other` — labels in
+  `App\Support\VisitSource::LABELS`), `referrer_host` (external only), `country` char(2) nullable (CDN geo header,
+  `XX`/`T1` → null), `device` (`mobile` | `tablet` | `desktop`), `visitor_hash` char(64) =
+  sha256(app key + date + IP + UA) — **no IP and no cookie stored**, unique visitors are per day. Indexes
+  `(talent_id, visited_at)`, `(talent_id, channel, source)`, `(talent_id, country)`, `(visited_at)`. Written by
+  `RecordProfileVisit` (bots skipped, failures → `analytics` log), read by `TalentVisitStatsService`, pruned after
+  `analytics.retention_days` (730) by `analytics:prune-visits` (daily 04:05). Starts 2026-12-04 — no backfill.
 
 ## Not yet built
 

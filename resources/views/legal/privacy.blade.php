@@ -8,7 +8,7 @@
     and move $updated when either changes.
 --}}
 @php
-    $updated = \Illuminate\Support\Carbon::create(2026, 11, 30);
+    $updated = \Illuminate\Support\Carbon::create(2026, 12, 4);
     $locale = app()->getLocale() === 'ar' ? 'ar' : 'en';
 @endphp
 <x-fama.layout :title="__('Privacy Policy')" :css="['pages/legal']"
