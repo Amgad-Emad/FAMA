@@ -4,10 +4,14 @@ use App\Models\BlockType;
 use App\Models\PortfolioItem;
 use App\Models\Talent;
 use App\Models\TalentType;
+use App\Support\ReservedUsernames;
 use Database\Seeders\BlockTypeSeeder;
 use Database\Seeders\TalentTypeSeeder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
+use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 
 it('retires the generic projects content editor — the type 404s and the page redirects to the Projects page', function () {
     $this->seed([TalentTypeSeeder::class, BlockTypeSeeder::class]);
@@ -60,6 +64,49 @@ it('rejects a taken username with a "username" validation message', function () 
         ->assertStatus(422)
         ->assertJsonPath('success', false)
         ->assertJsonPath('errors.slug.0', 'The username has already been taken.');
+});
+
+it('refuses a reserved username, whatever its casing', function () {
+    $talent = Talent::factory()->create(['slug' => 'lina-keeps-hers']);
+
+    foreach (['admin', 'Feed', 'login', 'ar', 'en', 'privacy-policy', 'sitemap'] as $slug) {
+        $this->actingAs($talent, 'talent')->patchJson(route('talent.profile.update'), ['slug' => $slug])
+            ->assertStatus(422)
+            ->assertJsonPath('errors.slug.0', 'That username is reserved. Choose another.');
+    }
+    expect($talent->fresh()->slug)->toBe('lina-keeps-hers');
+});
+
+it('never creates a talent with a reserved username — the auto-slug hook picks another', function () {
+    $talent = Talent::factory()->create(['slug' => 'login', 'display_name' => 'Lina Haddad']);
+
+    expect($talent->slug)->not->toBe('login')
+        ->and(ReservedUsernames::isReserved($talent->slug))->toBeFalse()
+        ->and($talent->slug)->toStartWith('lina-haddad-');
+});
+
+it('reserves every first URL segment the site uses, every robots folder, every public/ folder and every locale', function () {
+    $segments = collect(Route::getRoutes()->getRoutes())
+        ->map(fn ($route) => explode('/', ltrim($route->uri(), '/'))[0])
+        ->filter(fn ($segment) => $segment !== '' && ! str_starts_with($segment, '{'))
+        ->map(fn ($segment) => strtolower(preg_replace('/\.\w+$/', '', $segment)))   // robots.txt → robots
+        ->filter(fn ($segment) => preg_match('/^[a-z0-9_-]+$/', $segment))           // only what alpha_dash can produce
+        ->unique();
+
+    $robotsFolders = collect(config('seo.robots_disallow'))
+        ->map(fn ($rule) => explode('/', ltrim($rule, '/'))[0])
+        ->map(fn ($segment) => rtrim($segment, '$'));
+
+    // public/ folders are served by the web server before Laravel, so /{folder} can never be a profile.
+    $publicFolders = collect(File::directories(public_path()))
+        ->map(fn ($dir) => strtolower(basename($dir)))
+        ->filter(fn ($segment) => preg_match('/^[a-z0-9_-]+$/', $segment));
+
+    $locales = array_keys(LaravelLocalization::getSupportedLocales());
+
+    foreach ($segments->merge($robotsFolders)->merge($publicFolders)->merge($locales)->unique() as $word) {
+        expect(ReservedUsernames::isReserved($word))->toBeTrue("'{$word}' is used by the site but is not in config/usernames.php");
+    }
 });
 
 it('sets, reads back and clears the pricing rate (all-or-nothing)', function () {

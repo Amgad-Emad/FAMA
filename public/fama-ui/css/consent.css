@@ -1,0 +1,19 @@
+/* The cookie banner + footer "Cookie settings" link (components/fama/cookie-consent).
+   Loaded only on pages that run Google Analytics. Logical properties → RTL for free.
+   z-index 25 on the fama-ui scale: above page content (≤20), BELOW the feed buttons (.fab 30),
+   the bars (nav / save bar 40), menus and the toast (50–60) and dialogs (80+) — the banner
+   never hides Undo, a save bar or a FAB.
+   While the banner shows, body.fx-consent-shown lifts the FAB stack above it (consent.js sets
+   --fx-consent-h to the banner's height) so the Filter button never covers Accept / Decline. */
+.fx-consent{position:fixed;inset-inline:var(--s4);bottom:var(--s4);z-index:25;max-width:720px;margin-inline:auto;
+  background:var(--white);color:var(--ink);border:var(--border);border-radius:var(--radius);box-shadow:var(--shadow);
+  padding:var(--s4) var(--s5);display:flex;gap:var(--s4);align-items:center;flex-wrap:wrap}
+.fx-consent-text{flex:1 1 320px;margin:0;font-size:14px;line-height:1.5}
+.fx-consent-text strong{display:block;font-size:15px;margin-bottom:2px}
+.fx-consent-text a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.fx-consent-acts{display:flex;gap:var(--s2);flex:0 0 auto}
+.fx-consent-acts .btn{min-width:112px}
+@media (max-width:560px){.fx-consent-acts{width:100%}.fx-consent-acts .btn{flex:1}}
+body.fx-consent-shown .fab{bottom:calc(var(--fx-consent-h, 180px) + var(--s4) + var(--s2))}
+button.fx-consent-open{background:none;border:0;padding:0;font:inherit;cursor:pointer}
+.fx-foot-links{display:inline-flex;gap:var(--s4);flex-wrap:wrap;align-items:center}

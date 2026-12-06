@@ -221,6 +221,22 @@ picks hang off one of its tagged skills).
   automatically. Use `rtl:` / `ltr:` variants only for genuinely direction-specific tweaks.
 - Wrap user-facing strings in `__()` / translation files; never hardcode copy in Blade.
 - Link to other locales with the `x-language-switcher` component.
+- SEO / locales: never hand-build another locale's URL — use `App\Support\Seo::localeUrls()` (canonical, hreflang
+  and the sitemap all read it). A new public page needs its route in `seo.indexable_routes` (else noindex) and, if
+  it should be found, an entry in `SitemapService`. Anything that changes whether a profile/project is public must
+  go through Eloquent so `SitemapObserver` refreshes the sitemap.
+- Usernames: a new route whose first URL segment is a plain word must add that word to `config/usernames.php`
+  (a test in SettingsContentTest fails otherwise) — or a talent could own that URL. Check with
+  `ReservedUsernames::isReserved()`, never a hand-rolled list.
+- Analytics: gate on `App\Support\Analytics::enabled($seo)` only — never print gtag or a consent banner elsewhere,
+  and never pass a user id, name or email to GA. Compute it ONCE per page (as `<x-fama.layout>` does, `$analytics`)
+  and pass it to `partials/analytics`, `<x-fama.cookie-consent :enabled>` and `<x-fama.footer :analytics>` — never
+  re-ask in a child view. A page that calls `Seo::noindex()` gets no GA automatically. A new public layout must do
+  the same. Never hand GA a raw referrer or a query string (consent.js cuts page_referrer to an origin and
+  `gtag('set')`s it with page_location so later hits reuse them). A project page must stay noindex while its home
+  owner isn't Live. List `no-referrer` FIRST in a route's middleware.
+- Token-bearing URLs: a route whose URL carries a secret (reset token, signed verify link) gets the `no-referrer`
+  middleware (`Referrer-Policy: no-referrer`). Don't change the policy site-wide.
 
 ## Naming
 - Tables/columns: snake_case, plural tables (per `docs/specs/schema-master.md`).

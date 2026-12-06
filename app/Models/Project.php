@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Observers\SitemapObserver;
 use App\Support\ProjectBlocks;
 use Database\Factories\ProjectFactory;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -36,6 +38,7 @@ use Spatie\Translatable\HasTranslations;
  * (isListed / isShared / isViewableBy / scopeListed) — never compare the column
  * by hand. Changing it goes through TalentProjectService::setVisibility().
  */
+#[ObservedBy(SitemapObserver::class)]
 class Project extends Model implements HasMedia
 {
     /** @use HasFactory<ProjectFactory> */

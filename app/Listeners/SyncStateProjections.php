@@ -9,6 +9,8 @@ use App\Models\ProfileBlock;
 use App\Models\Recognition;
 use App\Models\Review;
 use App\Models\Talent;
+use App\Support\SeoCache;
+use Illuminate\Support\Facades\DB;
 use Spatie\ModelStates\Events\StateChanged;
 
 /**
@@ -63,5 +65,11 @@ class SyncStateProjections
         }
 
         $talent->forceFill($attributes)->saveQuietly();
+
+        // saveQuietly() fires no model events, so SitemapObserver never sees
+        // this flag flip: retire the sitemap/llms cache here, once committed.
+        if ($talent->wasChanged('is_published')) {
+            DB::afterCommit(fn () => SeoCache::flush());
+        }
     }
 }

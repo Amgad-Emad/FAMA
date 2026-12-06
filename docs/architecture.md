@@ -251,6 +251,23 @@ GSAP layer `project-motion.js` (Cases pin, quote reveal). Editor: `famaProjectEd
 `App\Support\Seo` (per-page metadata) → `partials/seo` inside `<x-fama.layout>`; `RobotsTag` middleware mirrors the
 robots decision as a header for every web response. Crawler files: `SeoController` (thin) → `SitemapService` /
 `LlmsTxtService` (cached strings), routes at the top of routes/web.php outside the locale group.
+2026-12-05 amendment: every page is canonical to itself per locale and indexable pages print en / ar / x-default
+hreflang links (`Seo::localeUrls()`, also used by the sitemap, which lists each page in both locales). The crawler
+files share one cache version (`App\Support\SeoCache`) that `App\Observers\SitemapObserver` retires when a
+profile/project goes in or out of public view (60-min expiry as backstop). robots.txt rules live in
+`config/seo.php` (`robots_disallow`, `ai_crawlers`).
+
+### Google Analytics (2026-12-05, ADR-AO amendment)
+`App\Support\Analytics::enabled($seo)` decides (production + `services.google_analytics.id` + a PUBLIC page —
+`Seo::isPublicRoute()`, the indexing allowlist minus ?preview/?visitor; never signed-in staff,
+`?embed`/`?staff_preview`, or a page whose `Seo` asked for noindex — `Seo::isNoindex()`). `<x-fama.layout>`
+computes it ONCE (`$analytics`) and hands it to `partials/analytics` (Consent Mode v2 defaults: all denied;
+`window.famaAnalytics`), `<x-fama.cookie-consent :enabled>` (first in `<body>`) and `<x-fama.footer :analytics>`
+("Cookie settings"). `public/fama-ui/js/consent.js` (static, no Vite) loads gtag.js only after Accept; page_location
+never carries the query and page_referrer is an origin only (both `gtag('set')` before config); Enhanced Measurement per the README property checklist. The Tailwind layouts (admin/brand/legacy)
+never carry it. `Referrer-Policy: no-referrer` (`App\Http\Middleware\NoReferrer`, alias `no-referrer` in
+bootstrap/app.php) is attached per route to forgot/reset password (`password.request|email|reset|store`) and email
+verification (`verification.notice|verify|send`, `talent.verification.notice|send|verify`). Usernames can't take a word the site's URLs use: `config/usernames.php` → `App\Support\ReservedUsernames`.
 
 ## Talent dashboard (Phase 1C)
 

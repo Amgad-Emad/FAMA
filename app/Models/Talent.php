@@ -4,10 +4,13 @@ namespace App\Models;
 
 use App\Feed\Actor;
 use App\Models\Concerns\HasFeedIdentity;
+use App\Observers\SitemapObserver;
 use App\Services\TalentEmailVerificationService;
 use App\States\TalentProfile\TalentProfileState;
+use App\Support\ReservedUsernames;
 use Database\Factories\TalentFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -33,6 +36,7 @@ use Spatie\Translatable\HasTranslations;
  * uploaded asset served from the media library (accessor below). headline/bio
  * are translatable.
  */
+#[ObservedBy(SitemapObserver::class)]
 class Talent extends Authenticatable implements Actor, HasMedia, MustVerifyEmail
 {
     /** @use HasFactory<TalentFactory> */
@@ -114,13 +118,18 @@ class Talent extends Authenticatable implements Actor, HasMedia, MustVerifyEmail
 
     /**
      * Ensure every talent has a unique public slug (generated if not supplied).
+     * A supplied slug that is RESERVED (a route, locale or public folder —
+     * App\Support\ReservedUsernames) is replaced by a generated one, so no
+     * creation path can produce a profile URL that collides with the site's own.
      */
     protected static function booted(): void
     {
         static::creating(function (Talent $talent): void {
-            if (blank($talent->slug)) {
-                $base = Str::slug($talent->display_name ?: 'talent');
-                $talent->slug = $base.'-'.Str::lower(Str::random(6));
+            if (blank($talent->slug) || ReservedUsernames::isReserved($talent->slug)) {
+                do {
+                    $slug = Str::slug($talent->display_name ?: 'talent').'-'.Str::lower(Str::random(6));
+                } while (ReservedUsernames::isReserved($slug));
+                $talent->slug = $slug;
             }
         });
     }

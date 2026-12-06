@@ -15,12 +15,14 @@ A **project** is a case study of real work: the client (unless confidential), th
 @endif
 - [Sitemap]({!! route('seo.sitemap') !!}): every public profile and project
 - [Join Fama]({!! route('register') !!}): create a talent profile
+- [Privacy Policy]({!! route('privacy') !!}): what Fama collects and how it is used
 
 ## How URLs work
 
 - Profile: {!! url('/') !!}/{username}
 - A skill tab on a profile: {!! url('/') !!}/{username}?skill={skill-slug}
 - A project: {!! url('/') !!}/{username}/work/{project-id}
+- Arabic: the same address with /ar after the domain, e.g. {!! url('/') !!}/ar/{username}
 
 ## Skills on Fama
 

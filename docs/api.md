@@ -54,6 +54,11 @@ and authentication exceptions are auto-rendered into this envelope for JSON/Ajax
   | `GET /talent/email/verify/{id}/{hash}?locale=…` (`talent.verification.verify`) | **requires login as that talent** — `signed` (24 h) + `throttle:6,1`, outside the locale prefix | Signed in as that talent → verifies, → talent home (in `locale`). Signed out → `/login` (in `locale`) with a status, NOTHING verified; after a successful login → back to this link, which verifies. Signed in as another talent → 403 page, nothing verified. Bad/expired link → 403 |
   | `GET /talent/email/verify` (`talent.verification.notice`) | `auth:talent` | "Check your inbox" page (verified → talent home) |
   | `POST /talent/email/verification-notification` (`talent.verification.send`) | `auth:talent`, `throttle:talent-verification-resend` (1 a minute + 5 a day per talent+email; 429 envelope with its own message) | Resend — envelope `{verified}` |
+
+  All three carry **`Referrer-Policy: no-referrer`** (`no-referrer` middleware), as do the password routes
+  (`GET|POST /forgot-password`, `GET /reset-password/{token}`, `POST /reset-password`) and the default (admin)
+  verification routes (`GET /verify-email`, `GET /verify-email/{id}/{hash}`, `POST /email/verification-notification`)
+  — their URLs carry tokens, so the browser must never send them on as a referrer.
 - **Mobile API (Phase 4):** Sanctum bearer tokens. All three models use `HasApiTokens`; the
   `personal_access_tokens` table is migrated. `config/sanctum.php` `guard` falls back to the three
   session guards for stateful (SPA) requests.
@@ -363,8 +368,8 @@ fragment envelope) above.
 
 | Endpoint | What |
 |---|---|
-| `GET /robots.txt` | text/plain. Disallows signed-in areas + `?preview`/`?visitor`, points at the sitemap; `Disallow: /` when `seo.indexable` is off |
+| `GET /robots.txt` | text/plain. Disallows signed-in areas and private endpoints (`/auth/`, `/search/`, `/mentions/`, `/links/`) in both locales (`seo.robots_disallow`) + `/*?*preview=` / `/*?*visitor=`; auth pages stay crawlable (they are noindex); repeats the rules in a named AI-crawler group (`seo.ai_crawlers`), points at the sitemap; `Disallow: /` when `seo.indexable` is off |
 | `GET /sitemap.xml` | the sitemap index |
-| `GET /sitemaps/{pages\|profiles-N\|projects-N}.xml` | one file (5,000 URLs); out-of-range or unknown → 404 |
-| `GET /llms.txt` | text/plain Markdown for AI assistants (llmstxt.org) |
+| `GET /sitemaps/{pages\|profiles-N\|projects-N}.xml` | one file (5,000 pages × 2 locales, each `<url>` with en/ar/x-default `xhtml:link` alternates + lastmod); pages = feed + privacy policy; out-of-range or unknown → 404 |
+| `GET /llms.txt` | text/plain Markdown for AI assistants (llmstxt.org): what Fama is, key pages (feed, sitemap, join, privacy policy), URL rules incl. /ar, skills, recent public profiles |
 

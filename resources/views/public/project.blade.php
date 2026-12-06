@@ -103,8 +103,10 @@
         ->canonical($workUrl)
         ->image($coverUrl)
         ->type('article')
-        // A draft or link-only project is never indexed (ADR-AT) — only listed work is.
-        ->noindex($preview || ! $project->isListed())
+        // A draft or link-only project is never indexed (ADR-AT) — only listed work is — and
+        // neither is any project of a home owner who isn't Live (the profile page's own test,
+        // `is_published`): an owner or co-owner opening work of a private profile.
+        ->noindex($preview || ! $project->isListed() || ! $talent->is_published)
         ->schema([
             '@type' => 'CreativeWork',
             'name' => $title['main'],

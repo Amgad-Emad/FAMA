@@ -41,8 +41,9 @@ content older than the 30-day ranking windows), run `php artisan demo:freshen`.
   written as **free-form blocks** in a WYSIWYG editor (chapters, quotes, images, Photos, before/after,
   tagged looks, video, social posts, Results, Credits — ADR-AN) and its public page lays itself out
   from them, as the prototype's project page does. Public pages carry full SEO metadata and the site serves
-  `/sitemap.xml`, `/robots.txt` and `/llms.txt` (ADR-AO; set `SEO_INDEXABLE=true` on a live site whose
-  `APP_ENV` is not `production`). The dashboard
+  `/sitemap.xml` (both locales, hreflang alternates), `/robots.txt` and `/llms.txt` (ADR-AO; set
+  `SEO_INDEXABLE=true` on a live site whose `APP_ENV` is not `production`), and Google Analytics behind a
+  consent banner in production. The dashboard
   home carries a public/private visibility switch and a views KPI with a week-over-week delta that
   expands into a range-filterable chart (back to the profile's creation date).
 - **Brand** — core + satellites, **projects**, the brand contract room, brand discovery, plus the
@@ -282,6 +283,38 @@ Fama has **three login entities**, each with its own session guard + Eloquent pr
 - **Dashboards** are guarded route groups (`auth:admin` / `auth:brand` / `auth:talent`). Public pages
   (home now; public talent/brand profiles in Phase 1) are unguarded.
 - **Mobile API** authenticates with **Sanctum** tokens (Phase 4); all three models use `HasApiTokens`.
+
+### Google Analytics (GA4)
+
+Set the property's Measurement ID in the production `.env` (empty in `.env.example`; no ID = no analytics and no
+cookie banner). It loads only when `APP_ENV=production`, only on PUBLIC pages (the same allowlist that decides
+indexing — never auth pages, the talent area, notifications, admin, signed-in staff, `?preview`/`?visitor`/`?embed`),
+and only after the visitor accepts the cookie banner (Consent Mode v2, everything denied by default). It sends page
+views (address without its query string) plus what Enhanced Measurement collects: scrolls, outbound clicks, file
+downloads and video engagement. No names, emails or account IDs; no custom events.
+Logic: `App\Support\Analytics` (ADR-AO amendment).
+
+```dotenv
+GOOGLE_ANALYTICS_ID=
+```
+
+After changing it on a server that caches config, run `php artisan config:cache`.
+
+#### Google Analytics property checklist
+
+Set these in the GA4 property (Admin) before the ID goes live — the Privacy Policy (§6/§7) promises them:
+
+- **Data retention** (Data collection and modification → Data retention): event-level data is kept for **14 months** (the Privacy Policy §6 says exactly this).
+- **Google signals** (Data collection): **off**.
+- **User-provided data collection** (Data collection): **off**.
+- **Redact data** (Data streams → the web stream → Redact data): **email on** (query parameters may stay empty —
+  the app already strips the query from page views, and sends `page_referrer` as the referring site's origin only).
+- **Enhanced Measurement** (Data streams → the web stream): **on**, with
+  - Page views ✓ — but open its *Show advanced settings* and turn **off** "Page changes based on browser history
+    events": the feed's filters change the address with `?skill=`/`?following=` via pushState, and those automatic
+    page views would carry the query string;
+  - Scrolls ✓ · Outbound clicks ✓ · File downloads ✓ · Video engagement ✓;
+  - **Site search off** (it reads search terms from the query) · **Form interactions off**.
 
 ### Google Sign-In (talents only)
 

@@ -14,6 +14,10 @@ use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
  * gets sensible defaults (site description, canonical, the default picture,
  * and the robots decision below).
  *
+ * Locales: every page is canonical to ITSELF in its own locale (/ar pages to
+ * /ar — ADR-AO amendment 2026-12-05) and lists its en / ar / x-default
+ * alternates (`localeUrls()`), the same set the sitemap prints.
+ *
  * Robots: a page may be indexed ONLY when the site is indexable
  * (`seo.indexable`), its route is on the `seo.indexable_routes` allowlist, it
  * is not a private variant (`?preview` / `?visitor`), and the page itself did
@@ -67,8 +71,8 @@ final class Seo
     }
 
     /**
-     * The canonical URL (defaults to the current page without its query, on
-     * the default locale — Arabic copy is paused, so /ar pages point home).
+     * The canonical URL (defaults to the current page without its query, in the
+     * current locale — an /ar page is canonical to itself).
      */
     public function canonical(?string $url): self
     {
@@ -137,17 +141,68 @@ final class Seo
     }
 
     /**
-     * The canonical URL: the one given, else this page's address on the default
-     * locale with no query string.
+     * The canonical URL: the one given, else this page's own address (current
+     * locale) with no query string.
      */
     public function getCanonical(): string
     {
-        if ($this->canonical) {
-            return $this->canonical;
-        }
-        $url = strtok(request()->url(), '?');
+        return $this->canonical ?: (string) strtok(request()->url(), '?');
+    }
 
-        return rescue(fn () => LaravelLocalization::getLocalizedURL(LaravelLocalization::getDefaultLocale(), $url, [], true) ?: $url, $url, false);
+    /**
+     * The hreflang alternates of this page: one URL per supported locale plus
+     * `x-default` (the default locale), built from the canonical.
+     *
+     * @return array<string, string>
+     */
+    public function getAlternates(): array
+    {
+        return self::localeUrls($this->getCanonical());
+    }
+
+    /**
+     * Every locale's address for one page:
+     * `['en' => https://fama.so/lina, 'ar' => https://fama.so/ar/lina,
+     * 'x-default' => https://fama.so/lina]`. `$from` is the locale the given
+     * URL is IN (default: the current request's locale); only THAT locale's
+     * prefix is stripped, and only when it is really in the URL — the hidden
+     * default locale has no prefix, so a first segment that merely looks like
+     * a locale code (a legacy username `en`) is kept. The query is dropped.
+     * String-built on purpose: mcamara only registers the /ar routes for an /ar
+     * request, so route() cannot produce the other locale's URL — and the
+     * sitemap runs outside the locale group.
+     *
+     * @return array<string, string>
+     */
+    public static function localeUrls(string $url, ?string $from = null): array
+    {
+        $root = rtrim(url('/'), '/');
+        // The root only exactly or as "$root/" — never a longer host that merely starts with it (fama.so.evil).
+        $path = ($url === $root || str_starts_with($url, $root.'/'))
+            ? substr($url, strlen($root))
+            : (string) parse_url($url, PHP_URL_PATH);
+        $path = (string) preg_replace('/[?#].*$/', '', $path);
+
+        $locales = array_keys(LaravelLocalization::getSupportedLocales());
+        $default = LaravelLocalization::getDefaultLocale();
+        $hideDefault = LaravelLocalization::hideDefaultLocaleInURL();
+        $from ??= app()->getLocale();
+
+        $segments = array_values(array_filter(explode('/', $path), fn ($s) => $s !== ''));
+        $prefixed = ! ($from === $default && $hideDefault);
+        if ($prefixed && in_array($from, $locales, true) && ($segments[0] ?? null) === $from) {
+            array_shift($segments);
+        }
+        $rest = implode('/', $segments);
+
+        $urls = [];
+        foreach ($locales as $locale) {
+            $prefix = ($locale === $default && $hideDefault) ? '' : $locale;
+            $urls[$locale] = $root.'/'.ltrim($prefix.($prefix !== '' && $rest !== '' ? '/' : '').$rest, '/');
+        }
+        $urls['x-default'] = $urls[$default];
+
+        return $urls;
     }
 
     /**
@@ -158,6 +213,17 @@ final class Seo
         $image = $this->image ?? (string) config('seo.default_image');
 
         return Str::startsWith($image, ['http://', 'https://']) ? $image : asset($image);
+    }
+
+    /**
+     * Whether the page itself asked to stay out of search (`noindex()` — a
+     * not-live or private profile, a draft or link-only project, a staff
+     * preview). Page-level only: the route allowlist is not considered here.
+     * Google Analytics honours it too (App\Support\Analytics::enabled()).
+     */
+    public function isNoindex(): bool
+    {
+        return $this->noindex;
     }
 
     /**
@@ -175,9 +241,17 @@ final class Seo
      */
     public static function requestIndexable(): bool
     {
-        if (! config('seo.indexable')) {
-            return false;
-        }
+        return config('seo.indexable') && self::isPublicRoute();
+    }
+
+    /**
+     * The page part of the robots decision, independent of the site switch:
+     * the current route is on the `seo.indexable_routes` allowlist and no
+     * private flag (`seo.private_query`: ?preview, ?visitor) is in the query.
+     * Also THE rule for which pages carry Google Analytics (App\Support\Analytics).
+     */
+    public static function isPublicRoute(): bool
+    {
         $request = request();
         foreach ((array) config('seo.private_query', []) as $flag) {
             if ($request->query->has($flag)) {

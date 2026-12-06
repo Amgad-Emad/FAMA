@@ -37,6 +37,14 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI'),
     ],
 
+    // Google Analytics 4 (App\Support\Analytics). The Measurement ID
+    // ("G-…") from the GA property. Loaded ONLY in production, never on admin
+    // pages, and only after the visitor accepts the cookie banner (consent
+    // mode defaults to denied). Empty = no analytics and no banner.
+    'google_analytics' => [
+        'id' => env('GOOGLE_ANALYTICS_ID'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

@@ -34,7 +34,13 @@ it('serves the English privacy policy to a guest, with the footer link', functio
         ->assertSee('Privacy Policy')
         ->assertSee('Google API Services User Data Policy')
         ->assertSee('support@fama.so')
-        ->assertSee('class="fx-foot-link"', false);
+        ->assertSee('class="fx-foot-link"', false)
+        // Google Analytics: a listed provider, its cookies, consent-only, how to change the choice
+        ->assertSee('<strong>Google Analytics</strong>', false)
+        ->assertSee('<section id="cookies">', false)
+        ->assertSee('<bdi>_ga</bdi>', false)
+        ->assertSee('only after you choose “Accept”')
+        ->assertSee('“Cookie settings”');
 
     $this->assertGuest('talent');
 });
@@ -46,5 +52,9 @@ it('serves /ar/privacy-policy to a guest, in Arabic and RTL', function () {
         ->assertOk()
         ->assertSee('dir="rtl"', false)
         ->assertSee('سياسة الخصوصية')
-        ->assertSee('support@fama.so');
+        ->assertSee('support@fama.so')
+        ->assertSee('<strong>Google Analytics</strong>', false)
+        ->assertSee('<section id="cookies">', false)
+        ->assertSee('لا نضعها إلا بعد اختيارك «قبول»')
+        ->assertSee('«إعدادات ملفات تعريف الارتباط»');
 });
