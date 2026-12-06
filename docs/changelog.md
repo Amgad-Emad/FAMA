@@ -2,6 +2,45 @@
 
 Notable changes to the Fama project. Newest first.
 
+## 2026-12-06 — Analytics / sitemap review fixes (ADR-AO amended)
+- Google Analytics now runs only on public pages (the indexing allowlist) and sends addresses without their query
+  string; the cookie banner sits below toasts, save bars and feed buttons, comes first in the page for keyboard
+  users, and gives focus back after a choice. README gains a **Google Analytics property checklist**; the Privacy
+  Policy (EN+AR) now lists what Enhanced Measurement collects.
+- Sitemap cache clears only after the database commit (also when a profile goes Live/Private through the state
+  machine); file counts are cached; project queries use `listed()`.
+- robots.txt no longer blocks login/register/password pages (they stay noindex so crawlers can see that) and blocks
+  `?preview`/`?visitor` in any parameter position.
+- **Reserved usernames:** a talent can no longer take a username the site's own URLs use (`admin`, `feed`, `login`,
+  `ar`, `en`, …); new accounts get another one automatically. Existing talents are not renamed. The test now also
+  checks every folder in `public/`.
+- Re-review fixes: Google Analytics skips any page that asked for noindex (not-live/private profiles, the owner's view
+  of their private profile, draft and link-only projects) — the layout decides once for the head script, banner and
+  footer link; GA gets the referrer as an origin only (Privacy Policy §6 EN+AR says so); password forgot/reset and
+  email-verification pages send `Referrer-Policy: no-referrer`. The cookie banner lifts the feed's floating buttons
+  above it and moves focus to the page start after a first-visit choice. `Seo::localeUrls()` no longer mangles a root
+  URL with a query (`https://fama.so?x=1`).
+- Third-pass fixes: a project page is also noindex (and so carries no GA) when its home owner isn't Live — including
+  for a co-owner opening it; `no-referrer` is first in each route's middleware (an expired or tampered verification
+  link's 403 carries it too); GA's referrer cleaning handles app referrers (`android-app://…` → scheme + host) and
+  never lets gtag fall back to the raw referrer, and the cleaned location/referrer are `gtag('set')` so later events
+  use them; the banner height is tracked with a ResizeObserver; `Seo::localeUrls()` matches the site root only
+  exactly or as `root/`. Privacy Policy §6 (EN+AR) and the README now say event-level data is kept for 14 months.
+
+## 2026-12-05 — Google Analytics, bilingual sitemap, robots + llms.txt (ADR-AO amended)
+- **Google Analytics 4** with Consent Mode v2: production only, only with `GOOGLE_ANALYTICS_ID`, only on public pages
+  (never auth, talent area, notifications, admin, staff, `?preview`/`?visitor`/`?embed`). Everything defaults to denied and gtag.js loads only after the visitor presses **Accept** in
+  the new cookie banner (EN/AR, RTL); **Cookie settings** in the footer reopens it; Decline removes the `_ga` cookies.
+  Page views (address without its query string) plus Enhanced Measurement's scrolls, outbound clicks, file downloads
+  and video engagement — no names, emails or account IDs, no custom events.
+- **Sitemap** now lists every page in **English and Arabic** with en / ar / x-default hreflang alternates, adds the
+  Privacy Policy, drops login/register, dates profiles by going Live / their latest public project, and refreshes as
+  soon as a profile or project goes Live, Private, public or changes address (60-min backstop).
+- **/ar pages are canonical to themselves** and print hreflang links (reverses "Arabic copy is paused, /ar points home").
+- **robots.txt** disallows every auth flow too, no longer blocks usernames that merely start with "profile",
+  "dashboard" or "docs", and welcomes AI crawlers by name. **llms.txt** links the Privacy Policy and explains /ar URLs.
+- **Privacy Policy** (EN+AR): Google Analytics as a provider, its cookies, consent-only, how to change the choice.
+
 ## 2026-12-05 — Profile visits on the admin dashboard (ADR-AV amended)
 - Admin dashboard → new **Profile visits** section: the same statistics for every talent together (visits, unique
   visitors, all-time views, chart, how they arrived, sources, referring websites, countries, devices) plus **Most

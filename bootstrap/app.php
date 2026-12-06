@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureFeature;
 use App\Http\Middleware\EnsureTalentSessionIsCurrent;
+use App\Http\Middleware\NoReferrer;
 use App\Http\Middleware\RequireActor;
 use App\Http\Middleware\ResolveActor;
 use App\Http\Middleware\RobotsTag;
@@ -77,6 +78,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'require.actor' => RequireActor::class,
             // Release feature flags (config/features.php) — a disabled area 404s.
             'feature' => EnsureFeature::class,
+            // Referrer-Policy: no-referrer on pages whose URL carries a token
+            // (password forgot/reset, email verification) — defence in depth.
+            'no-referrer' => NoReferrer::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

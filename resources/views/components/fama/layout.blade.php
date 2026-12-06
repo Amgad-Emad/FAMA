@@ -14,6 +14,10 @@
                in, else public.
       css    — extra fama-ui sheets for the page: posts|views|fields|exp|auth.
       footer — render the shared footer (default true).
+      Google Analytics + the cookie banner ride along on every page where
+      App\Support\Analytics::enabled($seo) (production + ID; never admin/staff/embeds or a
+      noindex page). Decided ONCE here ($analytics) and passed to the head script, the
+      banner and the footer's "Cookie settings" link, so the three can never disagree.
       seo    — an App\Support\Seo for the page's description, canonical, robots, share card and
                structured data (ADR-AO). Optional: defaults still print, and the robots rule
                (route allowlist + ?preview/?visitor) applies to every page.
@@ -23,6 +27,8 @@
 
 @php
     $mode = $mode ?? (auth('talent')->check() ? 'talent' : 'public');
+    $seo = $seo ?? \App\Support\Seo::make();
+    $analytics = \App\Support\Analytics::enabled($seo);
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}"
@@ -32,7 +38,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title ? $title.' · Fama' : 'Fama' }}</title>
-    @include('partials.seo', ['seo' => $seo ?? \App\Support\Seo::make(), 'title' => $title ? $title.' · Fama' : 'Fama'])
+    @include('partials.seo', ['seo' => $seo, 'title' => $title ? $title.' · Fama' : 'Fama'])
+    @if ($analytics)
+        @include('partials.analytics')
+    @endif
     <link rel="icon" href="{{ asset('fama-ui/img/fama-emblem.svg') }}" type="image/svg+xml">
     {{ $head ?? '' }}
     @include('partials.fama-head')
@@ -55,6 +64,8 @@
     @vite(['resources/js/app.js'])
 </head>
 <body {{ $attributes }}>
+    {{-- First in the body so keyboard and screen-reader users reach it before the page (only where GA runs). --}}
+    <x-fama.cookie-consent :enabled="$analytics" />
     <x-fama.icons />
 
     @if ($mode !== 'bare')
@@ -66,7 +77,7 @@
     {{ $slot }}
 
     @if ($footer && $mode !== 'bare')
-        <x-fama.footer />
+        <x-fama.footer :analytics="$analytics" />
     @endif
 
     <x-fama.confirm-dialog />

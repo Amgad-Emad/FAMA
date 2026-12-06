@@ -30,19 +30,49 @@ return [
 
     // Route names a search engine may index. EVERYTHING else is noindex —
     // an allowlist, so a new signed-in page can never leak into search.
+    // login/register are deliberately OFF (robots.txt disallows them too).
     'indexable_routes' => [
         'home', 'feed', 'talent.public', 'talent.work', 'posts.show',
-        'login', 'register', 'privacy',
+        'privacy',
         'discover', 'projects.browse', 'brands.discover', 'brand.public', 'brand.project.public',
     ],
 
     // Query flags that mark a private variant of a public page.
     'private_query' => ['preview', 'visitor'],
 
+    // robots.txt (ADR-AO). Paths crawlers must stay out of — signed-in areas
+    // and private JSON/redirect endpoints — each also disallowed under /ar.
+    // A trailing `/` blocks a whole folder; a `$` anchors ONE page, so a
+    // username that merely starts with the word (/profiler-sam) is never
+    // blocked by accident. Auth pages (login, register, password, verify) are
+    // deliberately NOT here: they are noindex (meta + X-Robots-Tag), and a
+    // crawler must be ALLOWED to fetch a page to see its noindex — a blocked
+    // URL can still be indexed from links, without its noindex.
+    'robots_disallow' => [
+        '/admin/', '/talent/', '/brand/', '/api/', '/docs$', '/docs/',
+        '/dashboard$', '/profile$', '/notifications$', '/notifications/',
+        '/auth/', '/search/', '/mentions/', '/links/',
+    ],
+
+    // Query flags crawlers must not fetch, in ANY parameter position
+    // (`/*?*preview=` matches ?preview=1 and ?skill=x&preview=1).
+    'robots_disallow_query' => ['preview', 'visitor'],
+
+    // AI crawlers welcome on the public pages (same rules as everyone else).
+    // Named explicitly so the site's stance is unambiguous and one line here
+    // can shut any of them out later (move it to a Disallow: / group).
+    'ai_crawlers' => [
+        'GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-User', 'Claude-SearchBot',
+        'anthropic-ai', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot-Extended',
+        'CCBot', 'Meta-ExternalAgent', 'Amazonbot', 'Bytespider', 'cohere-ai', 'DuckAssistBot', 'MistralAI-User',
+    ],
+
     'sitemap' => [
         // URLs per sitemap file (the protocol allows 50,000; smaller files stay fast).
         'per_page' => 5000,
-        // How long a generated sitemap file is cached, in minutes.
+        // How long a generated sitemap file (and llms.txt) is cached, in minutes —
+        // the backstop: SitemapObserver clears the cache as soon as a profile or
+        // project goes in or out of public view.
         'cache_minutes' => 60,
     ],
 ];

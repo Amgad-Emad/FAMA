@@ -5,7 +5,7 @@ namespace App\Services;
 use App\Models\Talent;
 use App\Models\TalentType;
 use App\Support\Features;
-use Illuminate\Support\Facades\Cache;
+use App\Support\SeoCache;
 
 /**
  * The AI map (ADR-AO): `/llms.txt` (the llmstxt.org format — Markdown an AI
@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Cache;
  * projects with credits), where the sitemap is, and lists the most recently
  * updated public profiles with their skills, so an assistant asked "find a
  * fashion stylist in Cairo" has real, current pages to point at. Cached like
- * the sitemaps.
+ * the sitemaps (SeoCache — retired with them by SitemapObserver).
  */
 class LlmsTxtService
 {
@@ -27,7 +27,7 @@ class LlmsTxtService
      */
     public function llms(): string
     {
-        return Cache::remember('seo:llms', now()->addMinutes((int) config('seo.sitemap.cache_minutes', 60)), function (): string {
+        return SeoCache::remember('llms', function (): string {
             $profiles = Talent::query()
                 ->where('is_published', true)->whereNotNull('slug')
                 ->with(['talentTypes'])
@@ -45,27 +45,42 @@ class LlmsTxtService
 
     /**
      * The robots.txt body. A non-indexable site (staging, local) disallows
-     * everything; production keeps crawlers out of the signed-in areas and
-     * points them at the sitemap.
+     * everything. Production keeps every crawler out of the signed-in areas,
+     * private endpoints (`seo.robots_disallow`, each also under /ar) and the
+     * ?preview / ?visitor variants in any parameter position — but NOT the
+     * auth pages, which must stay fetchable so crawlers see their noindex.
+     * It names the AI crawlers it welcomes (`seo.ai_crawlers`) with the same
+     * rules — a crawler obeys only its most specific group, so the
+     * rules are repeated there — and points at the sitemap.
      */
     public function robots(): string
     {
-        $lines = ['User-agent: *'];
-
         if (! config('seo.indexable')) {
-            $lines[] = 'Disallow: /';
-
-            return implode("\n", $lines)."\n";
+            return "User-agent: *\nDisallow: /\n";
         }
 
-        foreach (['talent/', 'admin/', 'brand/', 'notifications', 'dashboard', 'profile', 'api/', 'docs'] as $path) {
-            $lines[] = 'Disallow: /'.$path;
-            $lines[] = 'Disallow: /ar/'.$path;
+        $rules = [];
+        foreach ((array) config('seo.robots_disallow', []) as $path) {
+            $rules[] = 'Disallow: '.$path;
+            $rules[] = 'Disallow: /ar'.$path;
         }
-        $lines[] = 'Disallow: /*?preview=';
-        $lines[] = 'Disallow: /*?visitor=';
-        $lines[] = 'Allow: /';
-        $lines[] = '';
+        foreach ((array) config('seo.robots_disallow_query', []) as $flag) {
+            $rules[] = 'Disallow: /*?*'.$flag.'=';
+        }
+        $rules[] = 'Allow: /';
+
+        $lines = ['User-agent: *', ...$rules, ''];
+
+        $bots = (array) config('seo.ai_crawlers', []);
+        if ($bots !== []) {
+            $lines[] = '# AI assistants and AI search: welcome on every public page.';
+            foreach ($bots as $bot) {
+                $lines[] = 'User-agent: '.$bot;
+            }
+            array_push($lines, ...$rules);
+            $lines[] = '';
+        }
+
         $lines[] = 'Sitemap: '.route('seo.sitemap');
 
         return implode("\n", $lines)."\n";

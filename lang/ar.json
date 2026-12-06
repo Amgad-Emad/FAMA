@@ -1500,5 +1500,10 @@
     "Social": "حساب اجتماعي",
     "Speciality": "التخصص",
     "Based in": "مقيم في",
-    "Match": "تطابق"
+    "Match": "تطابق",
+    "Cookies on Fama": "ملفات تعريف الارتباط على فاما",
+    "With your permission, we use Google Analytics cookies to count visits and see which pages are useful. They are only set if you accept.": "بموافقتك، نستخدم ملفات تعريف الارتباط من Google Analytics لعدّ الزيارات ومعرفة الصفحات المفيدة. لا تُضبط هذه الملفات إلا إذا وافقت.",
+    "Decline": "رفض",
+    "Cookie settings": "إعدادات ملفات تعريف الارتباط",
+    "That username is reserved. Choose another.": "اسم المستخدم هذا محجوز. اختر اسمًا آخر."
 }

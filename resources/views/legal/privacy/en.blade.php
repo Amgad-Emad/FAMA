@@ -103,19 +103,22 @@
         <li><strong>ZeptoMail (Zoho)</strong> delivers the emails we send you.</li>
         <li><strong>Google</strong> provides Google Sign-In (section 3). Our pages also load fonts from Google Fonts, so your browser contacts Google’s servers when you visit.</li>
         <li><strong>cdnjs</strong> (run by Cloudflare) serves an animation library used on profile and project pages.</li>
+        <li><strong>Google Analytics</strong> (Google) measures how visitors use our public pages, but only if you accept analytics cookies (section 7). It receives the public pages you open (without the part of the address after “?”), how far you scroll, the links you follow to other sites, the files you download and the videos you play, the site that sent you (only its domain, never the page or the rest of its address), your browser and device type, and an approximate location that Google works out from your connection. We never send it your name, email address or Fama account. Google Analytics does not store IP addresses, and event-level data is kept for 14 months.</li>
         <li><strong>YouTube and Vimeo</strong> videos appear when a talent adds them to their profile. These providers may collect information under their own policies when you play a video.</li>
     </ul>
     <p>When you post a link, our server visits that page to create a preview. Fama staff can see information when they need to review content, handle reports or help with your account. We may also disclose information if the law requires it, or to protect the rights and safety of our users or of Fama.</p>
 </section>
 
-<section>
+<section id="cookies">
     <h2>7. Cookies and similar technologies</h2>
     <ul>
         <li><strong>Session cookie:</strong> keeps you signed in while you use Fama.</li>
         <li><strong>Security cookie (XSRF-TOKEN):</strong> protects your forms against forged requests.</li>
         <li><strong>Remember-me cookie:</strong> keeps you signed in between visits when you choose “Remember me” or sign in with Google. Logging out removes it.</li>
-        <li><strong>Browser storage:</strong> remembers display preferences, such as whether the side bar is open.</li>
+        <li><strong>Browser storage:</strong> remembers display preferences, such as whether the side bar is open, and your cookie choice.</li>
+        <li><strong>Analytics cookies (<bdi>_ga</bdi> and <bdi>_ga_…</bdi>):</strong> set by Google Analytics to tell visits apart and count them. They last up to two years. We set them only after you choose “Accept” in the cookie banner; until then, and if you choose “Decline”, Google Analytics is not loaded at all.</li>
     </ul>
+    <p>You can change your choice at any time with “Cookie settings” at the bottom of our pages. If you switch to “Decline”, we remove the analytics cookies from your browser. You can also delete cookies in your browser’s settings.</p>
     <p>Embedded videos from YouTube or Vimeo may set their own cookies.</p>
 </section>
 

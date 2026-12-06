@@ -1,11 +1,17 @@
 {{--
     A page's search + share metadata (ADR-AO), from an App\Support\Seo: description, canonical, robots,
     Open Graph + Twitter card (so a shared link unfurls with a picture) and JSON-LD structured data.
+    hreflang alternates (en / ar / x-default) print only on an indexable page — the same set the sitemap lists.
     Rendered by <x-fama.layout> for every fama-ui page. Param: $seo, $title (the full <title>).
 --}}
 <meta name="description" content="{{ $seo->getDescription() }}">
 <link rel="canonical" href="{{ $seo->getCanonical() }}">
 <meta name="robots" content="{{ $seo->isIndexable() ? 'index, follow, max-image-preview:large' : 'noindex, nofollow' }}">
+@if ($seo->isIndexable())
+@foreach ($seo->getAlternates() as $hreflang => $href)
+<link rel="alternate" hreflang="{{ $hreflang }}" href="{{ $href }}">
+@endforeach
+@endif
 <meta property="og:site_name" content="{{ config('seo.site_name') }}">
 <meta property="og:type" content="{{ $seo->getType() }}">
 <meta property="og:title" content="{{ $seo->getTitle() ?? $title }}">

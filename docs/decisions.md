@@ -849,6 +849,73 @@
     updated public profiles).
 - **Consequences:** a profile going private leaves the sitemap within the cache window (60 min) and is noindex at once.
   Social share previews of profiles and projects now show the featured project / project cover.
+- **Amendment (2026-12-05) — Arabic, cache refresh, robots, Google Analytics (owner-confirmed):**
+  - **Arabic is indexed (REVERSES "Arabic copy is paused, so /ar points home").** Every page is canonical to ITSELF
+    in its own locale (`/ar/x` → `/ar/x`); indexable pages print `<link rel="alternate" hreflang>` for en / ar /
+    x-default, and the sitemap lists every page in BOTH locales with the same set (`Seo::localeUrls()` — the one
+    home; string-built because mcamara registers /ar routes only for an /ar request). Some /ar UI strings are still
+    English while Arabic copy is paused; that is accepted.
+  - **Login and register leave search:** removed from `seo.indexable_routes` and the sitemap, disallowed in robots.txt.
+  - **Sitemap content:** pages = feed + privacy policy (+ discovery while on). lastmod: profile = newer of
+    `published_at` and its latest public project's `updated_at` (NOT `talents.updated_at`, which every profile view
+    bumps via `increment('view_count')`); project = `updated_at`; feed = newest published post; privacy = its date
+    (`App\Support\PrivacyPolicy::UPDATED`, the one home).
+  - **Cache refresh is event-driven:** `App\Support\SeoCache` keeps every sitemap file + llms.txt under one version
+    token; `App\Observers\SitemapObserver` (`#[ObservedBy]` on Talent + Project, `ShouldHandleEventsAfterCommit` —
+    flushing inside an open transaction would let another request re-cache the old rows) retires it when a talent's
+    `is_published` / `status` / `slug` or a project's `visibility` / `talent_id` changes, on create-as-listed, delete
+    and restore. NOT on any update — a profile view fires `updated`. The quiet `is_published` projection in
+    `SyncStateProjections` also flushes via `DB::afterCommit`. The file counts are cached with the files. The
+    60-minute expiry stays as the backstop (seeders under WithoutModelEvents, query-builder writes, content edits).
+  - **robots.txt:** `seo.robots_disallow` (admin, talent, brand, api, docs, dashboard, profile, notifications,
+    `/auth/`, `/search/`, `/mentions/`, `/links/`; each also under /ar) + `/*?*preview=` and `/*?*visitor=` (any
+    parameter position). One-page rules end in `$` so a username that only STARTS with the word (`/profiler-sam`) is
+    never blocked — the earlier bare `Disallow: /profile`, `/dashboard`, `/docs` did block those. AI crawlers
+    (`seo.ai_crawlers`: GPTBot, ClaudeBot, PerplexityBot, Google-Extended, …) get a named group with the same rules (a
+    crawler obeys only its most specific group).
+  - **Note (2026-12-06, review): auth pages are NOT in robots.txt.** Login, register, password and verify pages
+    stay crawlable and keep their noindex (meta + X-Robots-Tag): a crawler has to fetch a page to see its noindex,
+    and a robots-blocked URL can still be indexed from links. llms.txt keeps its "Join Fama" link.
+  - **Reserved usernames (2026-12-06, review):** `config/usernames.php` lists every first URL segment the site uses
+    (all routes, every robots folder rule, the locale codes `en`/`ar`, the crawler files and public/ folders).
+    `App\Support\ReservedUsernames` (case-insensitive) — `UpdateCoreProfileRequest` refuses them (`not_in` + the
+    same check for other casings) and Talent's auto-slug hook replaces a reserved slug with a generated one. A test
+    fails when a new route's first segment is missing from the list. Existing talents are NOT renamed — check
+    production with (one line):
+    `App\Models\Talent::withTrashed()->whereIn(DB::raw('LOWER(slug)'), App\Support\ReservedUsernames::all())->get(['id','slug','display_name','is_published','deleted_at'])`
+    `Seo::localeUrls($url, $from)` strips only the prefix of the locale the URL is IN, so a legacy username like
+    `en` is never mistaken for a locale.
+  - **Google Analytics 4** (`App\Support\Analytics` = THE switch): on only in production with
+    `services.google_analytics.id` (env `GOOGLE_ANALYTICS_ID`) and only on PUBLIC pages — `Seo::isPublicRoute()`, the
+    indexing allowlist (so never auth pages, talent.*, notifications.*, admin, `?preview`/`?visitor`), never for
+    signed-in staff or in embedded previews (`?embed`, `?staff_preview`), and never on a page that asked for noindex
+    (`Seo::isNoindex()` — the not-live page, an owner viewing their own private profile, draft and link-only projects,
+    ANY project whose home owner isn't Live — `is_published`, the profile page's own test — so an owner or co-owner
+    opening work of a private profile is never counted, staff preview): what search must not see, GA does not count. `<x-fama.layout>` computes
+    `Analytics::enabled($seo)` ONCE and passes it to the head script, the banner and the footer link, so the three
+    can never disagree. Consent Mode v2 defaults analytics/ad
+    storage, ad user data and ad personalisation to denied; gtag.js is loaded ONLY after "Accept" (basic consent mode
+    — nothing reaches Google before consent, not even cookieless pings); ads signals stay denied always. Sent: page
+    views with `page_location` = origin + path (never the query) and `page_referrer` cut to an ORIGIN (this site's
+    origin for an internal referrer, the referring site's origin for an external one, protocol + `//` + host for a
+    non-special scheme such as `android-app://com.google.android.gm/`, the explicit placeholder `(not set)` when a
+    referrer can't be reduced, nothing when there is none — gtag never falls back to the raw `document.referrer`, and a
+    token in a referring URL can never reach Google). Both are applied with `gtag('set', …)` BEFORE `config`, so every
+    later hit on the page (Enhanced Measurement after the feed rewrites its query with replaceState) reuses them; no
+    feed code changes the path in place, so no history listener exists plus the property's Enhanced Measurement — scrolls,
+    outbound clicks, file downloads and video engagement (site search, form interactions and history-change page
+    views OFF). No user ID, no name/email, Google signals off, no custom events. The property settings the Privacy
+    Policy relies on are the README's **"Google Analytics property checklist"**. The banner (`<x-fama.cookie-consent>`,
+    first in `<body>`, z-index 25 — below FABs, bars, toasts and dialogs, and `.fab` is lifted above it while it shows;
+    focus returns after a choice, or goes to the page start on a first visit;
+    `public/fama-ui/js/consent.js`, choice in localStorage) and the footer "Cookie settings" link exist only where
+    GA runs — no analytics, nothing to consent to. Decline removes `_ga*` cookies. No CSP exists in the app or
+    .htaccess; one added later (Cloudflare/nginx) must allow `www.googletagmanager.com`, `*.google-analytics.com`,
+    `*.analytics.google.com`. Privacy Policy §6/§7 describe it (EN+AR; §6 says only the referring site's domain is
+    sent). Defence in depth (2026-12-06): `Referrer-Policy: no-referrer` (middleware alias `no-referrer`, listed FIRST in each route's
+    middleware so even a `signed` 403 for an expired/tampered link carries it;
+    `App\Http\Middleware\NoReferrer`) on the forgot/reset password routes and on the email-verification routes
+    (default + talent), whose URLs carry tokens; the site-wide policy is unchanged.
 
 ## ADR-AP — Edit profile has no Sections panel (2026-11-23)
 - **Status:** Accepted (owner request, 2026-11-23).

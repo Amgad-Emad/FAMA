@@ -1251,6 +1251,34 @@ page must be added there or it stays noindex. (2) `SEO_INDEXABLE` defaults on on
 private profile / ?preview / ?visitor is noindex; never put a confidential client in metadata (the project page
 already guards it). (4) Tests that count text on a page must count in the <body> — the <head> repeats descriptions.
 DEPLOY: `config/scribe.php` returns [] when Scribe is absent, so `composer install --no-dev` works.
+SEO AMENDMENT + GOOGLE ANALYTICS (2026-12-05, ADR-AO amended; the 5 SEO/analytics/privacy test files green). /ar pages are
+canonical to THEMSELVES and indexable pages print en/ar/x-default hreflang — `Seo::localeUrls()` is THE home (the
+sitemap uses it too; never build another locale's URL by hand). Sitemap lists every page in both locales; pages =
+feed + privacy (login/register are out of the sitemap, the allowlist AND robots). Profile lastmod = newer of
+published_at and latest public project (talents.updated_at moves on every view). Crawler-file cache = `SeoCache`
+(one version token) retired by `SitemapObserver` (#[ObservedBy] on Talent + Project) ONLY on is_published/status/
+slug or visibility/talent_id changes, create-as-listed, delete, restore — never on any update (views fire `updated`).
+robots rules = `seo.robots_disallow` (one-page rules end in `$` so usernames are never blocked; auth pages are NOT
+blocked — they stay noindex so crawlers can see it) + `/*?*preview=`/`/*?*visitor=` + a named AI-crawler group
+(`seo.ai_crawlers`). SitemapObserver is ShouldHandleEventsAfterCommit; SyncStateProjections flushes after commit when
+it flips is_published quietly; sitemap counts are cached with the files. RESERVED USERNAMES: `config/usernames.php` →
+`App\Support\ReservedUsernames` (case-insensitive; UpdateCoreProfileRequest refuses, Talent's auto-slug hook replaces)
+— a new route's first segment MUST be added there (SettingsContentTest enforces). `Seo::localeUrls($url, $from)` strips
+only the URL's own locale prefix. GA4: `App\Support\Analytics::enabled()` is THE switch (production +
+GOOGLE_ANALYTICS_ID → services.google_analytics.id + `Seo::isPublicRoute()` — public allowlisted pages only; never
+signed-in staff, ?embed, ?staff_preview, or a page whose Seo asked for noindex — `Seo::isNoindex()`);
+`<x-fama.layout>` computes `Analytics::enabled($seo)` ONCE (`$analytics`) and passes it to `partials/analytics`
+(Consent Mode v2 all denied), `<x-fama.cookie-consent :enabled>` FIRST in <body> (z-index 25, below FABs/bars/toasts;
+while shown `body.fx-consent-shown` lifts `.fab` above it) and `<x-fama.footer :analytics>` — never re-ask in a child
+view; static `public/fama-ui/js/consent.js` loads gtag.js ONLY after Accept (basic consent mode), page_location =
+origin+path (no query), page_referrer = an ORIGIN only (app schemes → scheme+host, unreducible → '(not set)'; both `gtag('set')` before config), Enhanced Measurement per README "Google Analytics property checklist", Decline deletes _ga cookies; footer
+"Cookie settings" reopens it. No banner where GA is off. Privacy date =
+`App\Support\PrivacyPolicy::UPDATED` (page + sitemap). No CSP exists — one added at Cloudflare/nginx must allow GA.
+REFERRER (2026-12-06): `no-referrer` middleware (`App\Http\Middleware\NoReferrer` → `Referrer-Policy: no-referrer`)
+is on forgot/reset password + every email-verification route (default + talent) — a new route whose URL carries a
+token gets it too, listed FIRST in its middleware; the site-wide policy is unchanged. The reserved-usernames test also
+checks `public/` folders. A project page is noindex (so no GA) while its HOME owner isn't Live (`is_published`), even
+for a co-owner. GA retention wording = "event-level data is kept for 14 months" (Privacy §6 + README).
 PROJECTS IN EVERY TAB + NO EMPTY SECTIONS (2026-11-23, suite 953 green): every skill tab has a PINNED
 Projects section — `ProfileBlockService::isPinned()` (skill-scoped `projects` block) is THE rule: it can't
 be hidden or removed (422) (SUPERSEDED in part by ADR-AP below: no talent-side reorder/move at all, and the

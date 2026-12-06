@@ -63,6 +63,7 @@ safe rendering + notifications), `feed_seen (viewer, seen_at)` (pruning + repeat
 | `feed:suggestions:{talents\|brands}:{morph-id\|guest:seed}` | 5 min | forgotten on follow, on dismiss, and on the viewer's own profile update (5Z); ranked `{id, reason}` arrays only — never models. |
 | `feed:suggestions-shown:{type}:{morph-id\|guest}` | 7 days | the shown-but-unacted rest set (cache, not a table). |
 | Rate limiters (`feed-*`) | window-scoped | framework-managed. |
+| `seo:{version}:sitemap:{index\|pages\|profiles-N\|projects-N}`, `seo:{version}:sitemap:count:{profiles\|projects}`, `seo:{version}:llms` (`App\Support\SeoCache`) | 60 min (`seo.sitemap.cache_minutes`) — the backstop | **Version-token keys:** `SeoCache::flush()` writes a new random `seo:version` (forever), so every file + count + llms.txt is retired at once without knowing which `-N` keys exist; old keys age out. Flushed AFTER COMMIT by `SitemapObserver` (Talent `is_published`/`status`/`slug`, Project `visibility`/`talent_id`, create-as-listed, delete, restore) and by `SyncStateProjections` when it flips `is_published` quietly. **Never** on a plain update — a profile view fires `updated` via `increment('view_count')`. A cached file request runs no query (counts are cached too). Strings only, never models. |
 
 ## Queues & scheduled work
 

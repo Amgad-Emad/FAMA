@@ -7,6 +7,7 @@ use App\Services\SkillsService;
 use Database\Seeders\BlockTypeSeeder;
 use Database\Seeders\TalentTypeSeeder;
 use Illuminate\Support\Facades\Cache;
+use Mcamara\LaravelLocalization\LaravelLocalization;
 
 /**
  * SEO (ADR-AO): robots.txt, the sitemaps, llms.txt, every public page's
@@ -136,4 +137,54 @@ it('carries the site-wide Organization and WebSite data on the feed', function (
         ->assertSee('"@type":"Organization"', false)
         ->assertSee('"@type":"WebSite"', false)
         ->assertSee('<link rel="canonical" href="'.route('feed').'">', false);
+});
+
+it('makes an Arabic page canonical to itself, with en / ar / x-default alternates in the head', function () {
+    putenv(LaravelLocalization::ENV_ROUTE_KEY.'=ar');
+    $this->refreshApplication();
+    config(['seo.indexable' => true]);
+    $root = rtrim(url('/'), '/');
+
+    try {
+        $html = $this->get('/ar/privacy-policy')->assertOk()->getContent();
+    } finally {
+        putenv(LaravelLocalization::ENV_ROUTE_KEY);
+    }
+
+    expect($html)
+        ->toContain('<link rel="canonical" href="'.$root.'/ar/privacy-policy">')
+        ->toContain('<link rel="alternate" hreflang="en" href="'.$root.'/privacy-policy">')
+        ->toContain('<link rel="alternate" hreflang="ar" href="'.$root.'/ar/privacy-policy">')
+        ->toContain('<link rel="alternate" hreflang="x-default" href="'.$root.'/privacy-policy">');
+});
+
+it('prints no hreflang alternates on a page kept out of search', function () {
+    $this->actingAs($this->live, 'talent')->get(route('talent.projects'))
+        ->assertOk()
+        ->assertDontSee('hreflang=', false);
+});
+
+it('gives an /ar page the exact canonical the sitemap lists for it', function () {
+    // 1. What the sitemap lists (built outside the locale group).
+    $slug = $this->live->slug;
+    $pages = $this->get('/sitemaps/pages.xml')->getContent();
+    $profiles = $this->get('/sitemaps/profiles-1.xml')->getContent();
+    preg_match('#<loc>([^<]*/ar/privacy-policy)</loc>#', $pages, $privacy);
+    preg_match('#<loc>([^<]*/ar/'.preg_quote($slug, '#').')</loc>#', $profiles, $profile);
+    expect($privacy)->toHaveCount(2)->and($profile)->toHaveCount(2);
+
+    // 2. What /ar pages print (reboot with mcamara's /ar routes registered).
+    putenv(LaravelLocalization::ENV_ROUTE_KEY.'=ar');
+    $this->refreshApplication();
+    config(['seo.indexable' => true]);
+
+    try {
+        $html = $this->get('/ar/privacy-policy')->assertOk()->getContent();
+        $profileCanonical = route('talent.public', ['slug' => $slug]);   // what talent/profile.blade.php prints
+    } finally {
+        putenv(LaravelLocalization::ENV_ROUTE_KEY);
+    }
+
+    expect($html)->toContain('<link rel="canonical" href="'.$privacy[1].'">')
+        ->and($profileCanonical)->toBe($profile[1]);
 });

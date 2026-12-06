@@ -64,7 +64,7 @@ Route::middleware('guest:talent,brand,admin')->group(function () {
 | (signed out → login → back here; another talent → refused).
 */
 Route::get('/talent/email/verify/{id}/{hash}', [TalentEmailVerificationController::class, 'verify'])
-    ->whereNumber('id')->middleware(['signed', 'throttle:6,1'])->name('talent.verification.verify');
+    ->whereNumber('id')->middleware(['no-referrer', 'signed', 'throttle:6,1'])->name('talent.verification.verify');
 
 Route::group([
     'prefix' => LaravelLocalization::setLocale(),

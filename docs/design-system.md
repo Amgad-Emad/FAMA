@@ -174,6 +174,22 @@ browser performance panel (with the RTL/dark pass).
 `GET /design/feed-tokens` renders every token, type role, frame variant and interactive state in
 **both themes × both directions** on one page.
 
+**Cookie banner (fama-ui pages, 2026-12-05):** `<x-fama.cookie-consent>` + `public/fama-ui/css/consent.css` +
+`public/fama-ui/js/consent.js` (static — no Vite). Rendered by `<x-fama.layout>` FIRST in `<body>` (keyboard and
+screen-reader users meet it before the page), and only where the layout's one `Analytics::enabled($seo)` decision is
+true — no GA, no banner.
+A `<section>` labelled by its title, fixed bottom, inset `--s4`, max 720px, `--white` card with `--border`, `--radius`,
+`--shadow`; logical properties so RTL mirrors for free. Accept and Decline are the same `.btn.btn-2` — equal weight
+on purpose; full-width pair under 560px. **z-index 25** on the fama-ui scale (content ≤20 · `.fab` 30 · nav/save bars 40
+· menus/toasts 50–60 · dialogs/upload 80+): it never covers Undo, a save bar or a FAB. While it shows, `<body>` carries
+**`.fx-consent-shown`** and consent.js sets `--fx-consent-h` (the banner's height, kept current by a ResizeObserver on `#fama-consent` — window resize where unsupported);
+`body.fx-consent-shown .fab` lifts the feed's FAB stack above it so the Filter button never covers Accept/Decline on
+phones or narrow desktops — class and variable are removed after a choice. (Not to be confused with
+`.fx-consent-open`, the footer button.) After a choice, focus returns to where it was (e.g. the footer's **Cookie
+settings** — `.fx-foot-link.fx-consent-open[data-consent-open]`, a link-styled button inside `.fx-foot-links`); on a
+first visit with nothing focused before, it goes to the page start (`<main id="page">`, given `tabindex="-1"`, else the
+first focusable element after the banner), without scrolling. Copy is in `lang/ar.json`.
+
 **Selects (fama-ui pages):** `app-bridge.css` replaces the native arrow on every single-choice `<select>` with a drawn
 chevron (16px from the end, centred, flips in RTL, 44px end padding). Don't add per-page arrow styles.
 
