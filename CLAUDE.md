@@ -1386,4 +1386,9 @@ picker (moderation talents search) → `GET /admin/dashboard/visits?range=&talen
 `visitStatsMixin` shared by drawer and dashboard — each host defines `statsRange(range)` (and `pick()` on the dashboard).
 Nav-search result links carry `?via=search`; search.js strips it from the address bar. WATCH OUT in tests: the HTTP
 test client keeps headers between requests — `flushHeaders()` before each simulated visit.
-
+PICTURE CROPPER + NO STEPS BAR (2026-12-07; Talent+Feed tests 535 green, build green). `window.famaCrop(fileOrUrl,
+{ kind: 'avatar'|'cover', allowOriginal })` (resources/js/ui/crop.js, `<x-fama.crop-dialog>`, mounted by the fama layout
+for signed-in talents) resolves a JPEG File, the original File, or null — every NEW single-picture upload (photo, cover,
+thumbnail) goes through it before `famaUploading()`; a URL source is fetched same-origin (a rejected promise = "couldn't
+open"). Profile has NO steps bar (`profile-gate.js` + `#gate` deleted — SUPERSEDES the "slim bar" notes above); Go Live
+stays in the status row. No help line / prompt under Point of view (Profile and onboarding).

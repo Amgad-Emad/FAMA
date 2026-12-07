@@ -415,6 +415,20 @@ document.addEventListener('alpine:init', () => {
             if (this.$refs.avatarInput) this.$refs.avatarInput.value = '';
             if (!file) return;
             if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { this.avatarError = this.S.photoType; return; }
+            await this.cropAndSendAvatar(file);
+        },
+        /** Re-frame the saved photo (the cropper loads it by URL). */
+        async adjustAvatar() { if (this.avatarUrl) await this.cropAndSendAvatar(this.avatarUrl); },
+        /** Frame the photo in the cropper (window.famaCrop), then upload the result. */
+        async cropAndSendAvatar(source) {
+            let file;
+            try {
+                file = await window.famaCrop(source, { kind: 'avatar' });
+            } catch (e) {
+                this.avatarError = this.S.photoOpen;
+                return;
+            }
+            if (!file) return;
             if (file.size > 5 * 1024 * 1024) { this.avatarError = this.S.photoBig; return; }
             const previous = this.avatarUrl;
             const preview = URL.createObjectURL(file);

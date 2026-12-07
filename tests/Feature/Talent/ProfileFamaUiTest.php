@@ -115,16 +115,19 @@ it('reports the Go Live and Stand out steps from real data (ADR-AC)', function (
         ->and($service->isProfileDone($fresh))->toBeFalse();
 });
 
-it('shows the slim path bar into the onboarding (no verification step) on Profile (ADR-AR)', function () {
+it('has no steps bar on Profile and no help line under Point of view (owner 2026-12-07)', function () {
     $talent = Talent::factory()->draft()->create(['is_verified' => false]);
 
     $this->actingAs($talent, 'talent')->get(route('talent.profile.edit'))
         ->assertOk()
-        ->assertSee('id="gate"', false)
-        ->assertSee(e(__('Your first project')), false)
-        // The bar's action leads into the onboarding (the URL rides in the strings payload).
-        ->assertSee('onboardingUrl', false)
-        ->assertDontSee(__('Checked by Fama'));
+        ->assertDontSee('id="gate"', false)
+        ->assertDontSee('onboardingUrl', false)
+        ->assertDontSee(__('Continue setup'))
+        ->assertDontSee(e(__('Your taste, in your words. Not a second bio.')), false)
+        // The status row still carries Go Live, and the photo opens in the cropper.
+        ->assertSee('setPublished(true)', false)
+        ->assertSee('adjustAvatar()', false)
+        ->assertSee('famaCropper()', false);
 });
 
 it('serves the saved profile path as JSON for the editor', function () {

@@ -49,6 +49,7 @@
         'saveFailed' => __('Couldn’t save that. Try again.'),
         'photoType' => __('Use a JPG, PNG or WebP photo.'),
         'photoBig' => __('That photo is over 5 MB. Choose a smaller one.'),
+        'photoOpen' => __('That picture couldn’t be opened. Try another one.'),
         'photoAdded' => __('Profile photo added'),
         'photoFailed' => __('Your photo didn’t upload. Check your connection and try again.'),
         'photoRmTitle' => __('Remove profile photo?'),
@@ -142,13 +143,14 @@
           <span class="ob-av" :class="{ has: avatarUrl }" :style="avatarUrl ? `background-image:url(${avatarUrl})` : ''" aria-hidden="true" x-text="avatarUrl ? '' : initials"></span>
           <div>
             <p class="ob-ptitle">{{ __('Profile photo') }} <small>{{ __('Recommended') }}</small></p>
-            <p class="help">{{ __('A clear photo of you. JPG, PNG or WebP, up to 5 MB.') }}</p>
+            <p class="help">{{ __('A clear photo of you. JPG, PNG or WebP. You can crop it after choosing.') }}</p>
             <div class="ob-pact">
               <label class="btn btn-2" :class="{ 'is-busy': uploading }">
                 <svg class="icon sm" aria-hidden="true"><use href="#i-upload"/></svg>
                 <span x-text="avatarUrl ? @js(__('Change photo')) : @js(__('Upload a photo'))">{{ __('Upload a photo') }}</span>
                 <input type="file" class="vh" accept="image/jpeg,image/png,image/webp" x-ref="avatarInput" @change="uploadAvatar($event.target.files)" :disabled="uploading">
               </label>
+              <button type="button" class="btn btn-text" x-show="avatarUrl" x-cloak @click="adjustAvatar()" :disabled="uploading">{{ __('Adjust') }}</button>
               <button type="button" class="btn btn-text" x-show="avatarUrl" x-cloak @click="removeAvatar()" :disabled="uploading">{{ __('Remove') }}</button>
             </div>
             <p class="err" x-show="avatarError" x-cloak x-text="avatarError" role="alert"></p>
@@ -301,8 +303,7 @@
           {{-- Point of view (ADR-Z): taste, not a second bio — shown under the bio with the side line. --}}
           <label class="f" :class="{ bad: errors['worldview.en'] }">
             <span>{{ __('Point of view') }} <small x-text="count(core.worldview, 2000)"></small></span>
-            <textarea class="ta" maxlength="2000" rows="3" x-model="core.worldview" placeholder="{{ __('What kind of work are you drawn to? What would you turn down?') }}"></textarea>
-            <p class="help">{{ __('Your taste, in a line or two. It sits under your bio with a side line.') }}</p>
+            <textarea class="ta" maxlength="2000" rows="3" x-model="core.worldview"></textarea>
             <p class="err" x-show="errors['worldview.en']" x-cloak x-text="errors['worldview.en']"></p>
           </label>
           {{-- Every platform the profile shows (social.js PLATFORMS minus the free-form 'other'):

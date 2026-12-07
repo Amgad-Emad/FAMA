@@ -1,8 +1,8 @@
 {{--
     Profile structure (GET /talent/profile) — the fama-ui "profile-structure.html"
     screen on real data. The old dashboard is folded in: the profile path (Go Live
-    then Stand out — ADR-AC, drawn by ./profile-gate.js from SAVED data as one slim
-    bar into the guided onboarding, ADR-AR) and the views card (the chart opens on request). EVERY edit — identity, availability, links,
+    then Stand out — ADR-AC) has NO steps bar here since 2026-12-07 (the guided onboarding at
+    /talent/welcome is the only steps UI); the status row carries Go Live. The views card (the chart opens on request). EVERY edit — identity, availability, links,
     skills (order = tab order; the first opens first), specialities, the
     Explore / Experience show switches,
     willing to explore, pricing — collects in a draft; the bottom bar saves it
@@ -39,36 +39,7 @@
         ? ($deltaUp ? '▲' : '▼').' '.number_format(abs($weekly['delta_pct'])).'%'
         : ($weekly['current_week'] > 0 ? '▲ '.number_format($weekly['current_week']) : '–');
 
-    // The profile path (ADR-AC) as the SLIM BAR into the guided onboarding (ADR-AR):
-    // the steps in order (ProfileCompletionService::GO_LIVE / STAND_OUT) and which
-    // onboarding screen holds each (ProfileCompletionService::ONBOARDING).
-    $goLive = [
-        ['key' => 'name', 'label' => __('Display name')],
-        ['key' => 'skill', 'label' => __('A skill and a speciality')],
-        ['key' => 'place', 'label' => __('Your city')],
-    ];
-    $standOut = [
-        ['key' => 'show', 'label' => __('Your first project')],
-        ['key' => 'projects3', 'label' => __('Three projects')],
-        ['key' => 'headline', 'label' => __('A headline')],
-        ['key' => 'photo', 'label' => __('A profile photo')],
-        ['key' => 'brands', 'label' => __('Experience')],
-        ['key' => 'links', 'label' => __('Your Instagram or website')],
-        ['key' => 'bio', 'label' => __('A short bio')],
-    ];
-    $screenOf = collect(\App\Services\ProfileCompletionService::ONBOARDING)
-        ->flatMap(fn ($keys, $screen) => array_fill_keys($keys, $screen))->all();
-    $gate = [
-        'yourPortfolio' => __('Your portfolio'), 'ofN' => __(':n of :m'), 'meterA' => __('Portfolio complete'),
-        'moreOne' => __(':n more step to go Live'), 'moreMany' => __(':n more steps to go Live'),
-        'privH' => __('Ready. Your profile is Private'), 'goLive' => __('Go Live'),
-        'liveNext' => __('You’re Live. Next, the Creatives Index'), 'standN' => __('Stand out · :n to go'),
-        'nextL' => __('Next: '), 'start' => __('Start setup'), 'cont' => __('Continue setup'),
-    ];
-
     $strings = [
-        'goLive' => $goLive, 'standOut' => $standOut, 'gate' => $gate,
-        'onboardingUrl' => route('talent.onboarding'), 'screenOf' => $screenOf,
         'partNames' => ['core' => __('Core details'), 'now' => __('Availability'), 'social' => __('Social links'), 'skills' => __('Skills'), 'explore' => __('Willing to explore'), 'brands' => __('Experience')] + (\App\Support\Features::enabled('pricing') ? ['pricing' => __('Pricing rate')] : []),
         'sbClean' => __('All changes saved'), 'sbCleanN' => __('Your profile is up to date.'), 'sbSavedNow' => __('Saved just now'),
         'sbDirtyOneIn' => __('Unsaved changes in :name'), 'sbDirtyManyIn' => __('Unsaved changes in :n sections'), 'sbShort' => __('Unsaved changes'),
@@ -83,7 +54,7 @@
         'tLive' => __('Your profile is Live'), 'tPrivate' => __('Your profile is Private'),
         'stDraft' => __('Draft'), 'stPrivate' => __('Private'), 'stLive' => __('Live'), 'stHeld' => __('Taken down'),
         'copyOffPrivate' => __('Go Live to share your link.'),
-        'photo' => __('Profile photo'), 'photoType' => __('Use a JPG, PNG or WebP photo.'), 'photoBig' => __('That photo is over 5 MB. Choose a smaller one.'),
+        'photo' => __('Profile photo'), 'photoType' => __('Use a JPG, PNG or WebP photo.'), 'photoBig' => __('That photo is over 5 MB. Choose a smaller one.'), 'photoOpen' => __('That picture couldn’t be opened. Try another one.'),
         'photoRmTitle' => __('Remove profile photo?'), 'photoRmHelp' => __('Your photo will be removed and replaced with your initials.'),
         'uploadFailed' => __('Upload failed'), 'remove' => __('Remove'),
         'copiedA' => __('Link copied to the clipboard'),
@@ -175,10 +146,6 @@
   <div class="band" role="presentation"></div>
 </section>
 
-{{-- The path as ONE slim bar (profile-gate.js, from SAVED data; ADR-AR): where the profile
-     stands, the portfolio meter and the next step — which opens the guided onboarding
-     (/talent/welcome) on its screen. Gone once everything is done. --}}
-<section class="vw vw-obb" id="gate" aria-label="{{ __('Your portfolio') }}" x-ref="gate" hidden></section>
 
 <section class="vw" id="views" aria-label="{{ __('Profile views') }}" x-data="profileViews({ strings: @js($viewStrings) })">
   {{-- 24 Oct 2026: the card is a heading, the number and one line; the chart opens on request. --}}
@@ -243,10 +210,11 @@
                   <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>
                   <span x-text="uploadingAvatar ? @js(__('Uploading…')) : (avatarUrl ? @js(__('Change photo')) : @js(__('Upload photo')))">{{ __('Upload photo') }}</span>
                 </button>
+                <button class="btn btn-text" type="button" x-show="avatarUrl" x-cloak @click="adjustAvatar()" :disabled="uploadingAvatar">{{ __('Adjust') }}</button>
                 <button class="btn btn-text" type="button" x-show="avatarUrl" x-cloak @click="removeAvatar()" :disabled="uploadingAvatar">{{ __('Remove') }}</button>
                 <input type="file" x-ref="avatarInput" accept="image/jpeg,image/png,image/webp" hidden @change="uploadAvatar($event.target.files)">
               </div>
-              <p class="help" :class="{ err: avatarError }" x-text="avatarError || @js(__('JPG, PNG or WebP, up to 5 MB. Shown in a circle.'))">{{ __('JPG, PNG or WebP, up to 5 MB. Shown in a circle.') }}</p>
+              <p class="help" :class="{ err: avatarError }" x-text="avatarError || @js(__('JPG, PNG or WebP. You can crop it after choosing.'))">{{ __('JPG, PNG or WebP. You can crop it after choosing.') }}</p>
             </div>
           </div>
         </div>
@@ -267,8 +235,7 @@
         <div class="f">
           <label for="fPov" class="lbl"><span>{{ __('Point of view') }}</span><small x-text="count(core.worldview.en, 2000)"></small></label>
           <textarea class="ta" id="fPov" maxlength="2000" x-model="core.worldview.en"></textarea>
-          <p class="help">{{ __('Your taste, in your words. Not a second bio.') }}</p>
-          {{-- No prompt chips under Point of view (removed 2026-11-23). --}}
+          {{-- No help line and no prompt chips under Point of view (owner 2026-12-07). --}}
         </div>
         <div class="two f">
           {{-- Country first: it decides the City list. --}}

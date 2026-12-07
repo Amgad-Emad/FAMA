@@ -232,8 +232,11 @@ serves the Phase 1A queries/views.
   (ADR-AR: Projects when done · onboarding while an essential step is missing · else Profile).
 - **Onboarding (ADR-AR, 2026-11-25):** `Talent\OnboardingController` renders `/talent/welcome/{step?}` from
   `ProfileCompletionService::ONBOARDING` + `SkillsService::editorPayload()`; `famaOnboarding`
-  (resources/js/ui/onboarding.js) saves through the existing endpoints. Profile's `profile-gate.js` is the slim
-  bar into it; the project editor honours `?from=welcome` for its way back.
+  (resources/js/ui/onboarding.js) saves through the existing endpoints. Profile has NO steps bar since 2026-12-07
+  (`profile-gate.js` deleted — the onboarding is the only steps UI); the project editor honours `?from=welcome` for its way back.
+- **Picture cropper (2026-12-07):** `window.famaCrop(fileOrUrl, { kind: 'avatar'|'cover', allowOriginal })` →
+  `<x-fama.crop-dialog>` + `famaCropper` (resources/js/ui/crop.js, canvas, no library). The profile photo (Profile +
+  onboarding) and project covers pass through it before `famaUploading()`; "Adjust" re-frames the saved picture.
 - **Notifications page:** `NotificationInboxService` (filters, one aggregate counts query, kind map, bulk
   follow-back lookup) behind `NotificationController::index`.
 - **Titles:** `App\Support\ProjectTitle` (name · sub · year tag) shared by the profile grid, featured cover and

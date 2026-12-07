@@ -62,7 +62,7 @@
         'publishedAsked1' => __('Published. :n is asked to confirm their credit.'),
         'publishedAskedN' => __('Published. :n people are asked to confirm their credit.'),
         'live' => __('Changes are live.'),
-        'coverAdded' => __('Cover added'),
+        'coverAdded' => __('Cover added'), 'coverOpen' => __('That picture couldn’t be opened. Try another one.'),
         'coverRemoved' => __('Cover removed'),
         'allSkills' => __('All your skills are on it.'),
         'allSpecs' => __('All the specialities of these skills are on it.'),
@@ -207,6 +207,7 @@
                 <template x-if="coverUrl"><div class="ph-img" :style="{ backgroundImage: 'url(' + coverUrl + ')' }"></div></template>
                 <div class="pe-cover-acts">
                     <button type="button" class="btn" @click="$refs.coverInput.click()" :disabled="coverBusy"><svg class="pe-i" aria-hidden="true"><use href="#e-image"/></svg><span x-text="coverBusy ? strings.uploading : (coverUrl ? @js(__('Change cover')) : @js(__('Add a cover')))">{{ __('Add a cover') }}</span></button>
+                    <button type="button" class="btn" x-show="coverUrl" x-cloak @click="adjustCover()" :disabled="coverBusy">{{ __('Adjust') }}</button>
                     <button type="button" class="btn" x-show="coverUrl" x-cloak @click="removeCover()">{{ __('Remove') }}</button>
                 </div>
                 <div class="cap grid"><div>

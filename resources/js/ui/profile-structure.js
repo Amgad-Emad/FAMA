@@ -11,11 +11,11 @@
  *                      changes warns. Only the photo uploads immediately (a file
  *                      is not a draft — the prototype treats it the same way).
  *   profileViews     — the views card (./profile-views.js).
- * The profile path (Go Live → Stand out, ADR-AC) is ./profile-gate.js — a slim
- * bar into the guided onboarding since ADR-AR: it
+ * The profile path (Go Live → Stand out, ADR-AC) has no steps bar on this page
+ * (removed 2026-12-07; the guided onboarding is the steps UI). The status row
  * follows what is SAVED (GET /talent/profile/state after every save), never
  * the draft — a half-typed edit must not tell anyone they are no longer Live.
- * If saving the draft WOULD take the profile out of Live, the bar says so first.
+ * If saving the draft WOULD take the profile out of Live, the save bar says so first.
  * The list editors (links, skills, picker, show switches, explore) are a mixin in
  * ./profile-structure-lists.js.
  *
@@ -29,7 +29,6 @@ import { PLATFORMS, socialIcon, isWeb, urlOf } from './social';
 import { listsMixin, merge } from './profile-structure-lists';
 import './profile-views';
 import './profile-password';
-import { famaGate } from './profile-gate';
 import * as FX from './practice-fields';
 import * as XP from './experience';
 
@@ -135,24 +134,6 @@ document.addEventListener('alpine:init', () => {
             });
             if (window.location.hash === '#display') this.focusField('fDisplay');
             window.matchMedia('(max-width:760px)').addEventListener('change', (e) => { this.narrow = e.matches; });
-            // The slim path bar (follows SAVED data only) — leads into /talent/welcome.
-            const gateEl = document.getElementById('gate');
-            if (gateEl) {
-                const gate = famaGate(gateEl, {
-                    req: this.S.goLive || [],
-                    rec: this.S.standOut || [],
-                    indexKey: 'show',
-                    S: this.S.gate || {},
-                    // The bar's one action opens the guided onboarding on the screen holding the next step (ADR-AR).
-                    url: this.S.onboardingUrl,
-                    screenOf: this.S.screenOf || {},
-                    done: (k) => !!(this.path.steps || {})[k],
-                    // ADR-AQ: finishing the steps makes the profile Private; the bar offers Go Live.
-                    stage: () => this.stage,
-                    goLive: () => this.setPublished(true),
-                });
-                this.gateRefresh = () => gate.refresh();
-            }
         },
 
         // ================= draft bookkeeping ================================
@@ -522,8 +503,8 @@ document.addEventListener('alpine:init', () => {
         },
         /**
          * Re-read the profile path from the server (GET /talent/profile/state):
-         * the steps, Live and the Creatives Index follow SAVED data only. Redraws
-         * the card + tracker and tells the nav (`fama-gate`).
+         * Live and the Creatives Index follow SAVED data only. Tells the nav
+         * (`fama-gate`).
          */
         async refreshState() {
             try {
@@ -533,7 +514,6 @@ document.addEventListener('alpine:init', () => {
             } catch (e) {
                 return; // keep the last known path; the next save retries
             }
-            if (this.gateRefresh) this.gateRefresh();
             window.dispatchEvent(new CustomEvent('fama-gate', {
                 detail: { complete: !!this.path.can_go_live, verified: true, live: this.isPublished, listed: !!this.path.listed, done: !!this.path.profile_done },
             }));
@@ -705,6 +685,20 @@ document.addEventListener('alpine:init', () => {
             if (this.$refs.avatarInput) this.$refs.avatarInput.value = '';
             if (!file) return;
             if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { this.avatarError = this.S.photoType; return; }
+            await this.cropAndSendAvatar(file);
+        },
+        /** Re-frame the saved photo (the cropper loads it by URL). */
+        async adjustAvatar() { if (this.avatarUrl) await this.cropAndSendAvatar(this.avatarUrl); },
+        /** Frame the photo in the cropper (window.famaCrop), then upload the result. */
+        async cropAndSendAvatar(source) {
+            let file;
+            try {
+                file = await window.famaCrop(source, { kind: 'avatar' });
+            } catch (e) {
+                this.avatarError = this.S.photoOpen;
+                return;
+            }
+            if (!file) return;
             if (file.size > 5 * 1024 * 1024) { this.avatarError = this.S.photoBig; return; }
             this.avatarError = '';
             this.uploadingAvatar = true;
@@ -765,8 +759,6 @@ document.addEventListener('alpine:init', () => {
                 // Locked (prototype 9 Oct 2026): say why — Private only needs Go Live; a Draft needs the steps.
                 if (this.stage === 'private') { toast(this.S.copyOffPrivate); return; }
                 toast(this.S.copyOffN);
-                const g = document.getElementById('gate');
-                if (g && !g.hidden) g.scrollIntoView({ block: 'start', behavior: 'smooth' });
                 return;
             }
             try { await navigator.clipboard.writeText(`${window.location.origin}/${this.base.core.slug}`); } catch (e) { /* label still shows it */ }

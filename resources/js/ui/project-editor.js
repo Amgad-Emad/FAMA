@@ -1263,7 +1263,16 @@ document.addEventListener('alpine:init', () => {
 
         // --- Cover --------------------------------------------------------
 
-        async pickCover(file) {
+        /** A picked cover goes through the cropper first (4:3 thumbnail · 16:9 · square, or as it is). */
+        async pickCover(picked) {
+            if (!picked) return;
+            let file;
+            try {
+                file = await window.famaCrop(picked, { kind: 'cover', allowOriginal: picked instanceof File });
+            } catch (e) {
+                toast(this.strings.coverOpen);
+                return;
+            }
             if (!file) return;
             if (!this.id) {
                 this.coverFile = file;
@@ -1291,6 +1300,9 @@ document.addEventListener('alpine:init', () => {
                 this.coverBusy = false;
             }
         },
+
+        /** Re-frame the current cover (the staged file, else the saved picture by URL). */
+        async adjustCover() { if (this.coverUrl) await this.pickCover(this.coverFile || this.coverUrl); },
 
         async removeCover() {
             if (!this.id) { this.coverFile = null; this.coverUrl = null; return; }

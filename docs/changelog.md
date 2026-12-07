@@ -2,6 +2,16 @@
 
 Notable changes to the Fama project. Newest first.
 
+## 2026-12-07 — Crop pictures before upload; steps bar and Point of view hint removed
+
+- **Cropper:** the profile photo (Profile and onboarding) and project covers open in one crop dialog before
+  uploading — drag to move, zoom by slider / wheel / pinch / + and -. Covers offer Thumbnail 4:3, Wide 16:9, Square
+  or "Use as it is"; an **Adjust** button re-frames the saved picture. `window.famaCrop()` in
+  `resources/js/ui/crop.js`, `<x-fama.crop-dialog>`; output is a JPEG (photo ≤ 1024px, cover ≤ 2400px). No server change.
+- **Steps bar removed** from Profile (`#gate`, `profile-gate.js` and its styles deleted). The status row keeps Go
+  Live / Make private; the guided onboarding is the only steps UI.
+- **Point of view:** the help line on Profile and the question placeholder + help line on the onboarding are gone.
+
 ## 2026-12-07 — Uploads can't be lost by closing the tab
 - While any media upload runs, closing the tab, reloading or navigating away shows the browser's "Leave site?"
   prompt (`window.famaUploading` in ui/shell.js).

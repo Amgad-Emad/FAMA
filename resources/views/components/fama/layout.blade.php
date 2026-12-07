@@ -83,6 +83,7 @@
     <x-fama.confirm-dialog />
     <x-fama.toast />
     <x-fama.upload-progress />
+    @auth('talent')<x-fama.crop-dialog />@endauth
     <script src="{{ \App\Support\FamaAsset::url('fama-ui/js/hero.js') }}" defer></script>
     {{ $scripts ?? '' }}
 </body>
