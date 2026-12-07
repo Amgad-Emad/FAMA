@@ -146,6 +146,9 @@ html{scroll-behavior:smooth}
    Blocking scrim + a white card: lavender badge with a progress ring, Oswald
    title, a purple bar; "process" = the bytes are up and the server is storing
    (bar shimmers), "done" = check mark just before it closes. */
+/* Top-layer host for the upload modal (see components/fama/upload-progress) */
+.fx-up-host{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;overflow:visible}
+.fx-up-host::backdrop{background:transparent}
 .fx-up{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:var(--s4);background:rgba(20,17,15,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .fx-up-card{width:min(400px,100%);background:var(--white);color:var(--ink);border-radius:var(--radius);padding:var(--s6) var(--s6) var(--s5);text-align:center;box-shadow:0 24px 60px -20px rgba(20,17,15,.45),0 0 0 1px var(--lavender-line)}
 .fx-up-badge{position:relative;width:72px;height:72px;margin:0 auto var(--s4);border-radius:50%;background:var(--lavender);display:grid;place-items:center;color:var(--purple-dk)}

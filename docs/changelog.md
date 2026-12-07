@@ -2,6 +2,12 @@
 
 Notable changes to the Fama project. Newest first.
 
+## 2026-12-07 — Uploads can't be lost by closing the tab
+- While any media upload runs, closing the tab, reloading or navigating away shows the browser's "Leave site?"
+  prompt (`window.famaUploading` in ui/shell.js).
+- Feed posts with photos/videos now upload under the shared upload window (progress ring + %), like every other
+  upload. The window is hosted in a native top-layer `<dialog>` so it appears above the composer dialog.
+
 ## 2026-12-06 — Analytics / sitemap review fixes (ADR-AO amended)
 - Google Analytics now runs only on public pages (the indexing allowlist) and sends addresses without their query
   string; the cookie banner sits below toasts, save bars and feed buttons, comes first in the page for keyboard

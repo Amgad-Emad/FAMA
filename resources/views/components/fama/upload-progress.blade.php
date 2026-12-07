@@ -4,6 +4,9 @@
     window.famaUploading(opts, fn) (resources/js/ui/shell.js) — a page never
     builds its own spinner. Not dismissable while it runs (the file is on its
     way); it closes itself. Styles: .fx-up in app-bridge.css.
+    Hosted in a native <dialog> opened with showModal() so it lands in the browser's
+    TOP LAYER above any other open modal dialog (the feed composer is one — a plain
+    fixed div would render underneath it). Esc is swallowed while it runs.
 --}}
 @php
     $upStrings = [
@@ -16,6 +19,11 @@
         'done' => __('All done.'),
     ];
 @endphp
+<dialog class="fx-up-host" x-ref="upHost" @cancel.prevent
+        x-data="{ timer: null }"
+        x-effect="const open = $store.famaUpload.open; clearTimeout(timer);
+                  if (open) { if (!$el.open) $el.showModal(); }
+                  else if ($el.open) { timer = setTimeout(() => { if (!$store.famaUpload.open) $el.close(); }, 220); }">
 <div class="fx-up" x-data="{ s: @js($upStrings),
         get st() { return $store.famaUpload },
         get title() { return this.st.kind === 'cover' ? this.s.cover : this.st.kind === 'avatar' ? this.s.avatar : (this.st.count === 1 ? this.s.media1 : this.s.mediaN.replace(':n', this.st.count)) } }"
@@ -37,3 +45,4 @@
         <p class="fx-up-pct"><span x-text="st.pct + '%'"></span></p>
     </div>
 </div>
+</dialog>

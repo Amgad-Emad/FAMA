@@ -1293,7 +1293,9 @@ UPLOAD MODAL (2026-11-23): every media upload runs under ONE modal — `window.f
 'media'|'cover'|'avatar'}, onProgress => upload(url, formData, { onProgress }))` (store `famaUpload` in
 ui/shell.js, component `<x-fama.upload-progress>` in the fama layout). `upload()` in http.js is the XHR twin of
 `post()` (same headers/envelope/ApiError) — use it for any new file upload, never a bare `post()`, and never
-build a per-page spinner. Light buttons on dark-hover pages need the full `.btn:not(.btn-2):not(.btn-text):not(
+build a per-page spinner. While a famaUploading() job runs, `beforeunload` asks "Leave site?" (shell.js counter); the
+modal is hosted in a native `<dialog>` (showModal → top layer) so it shows ABOVE other modal dialogs (feed composer).
+Feed posts with media upload through it too (feed-compose.js). Light buttons on dark-hover pages need the full `.btn:not(.btn-2):not(.btn-text):not(
 .btn-danger):not(:disabled):hover` chain to beat app-bridge's dark hover.
 GSAP WATCH OUT (2026-11-23): never `clearProps: 'all'` in public/fama-ui/js/*-motion.js — it deletes the element's
 entire inline style, and server-rendered inline styles (the profile avatar's background-image photo) vanish. Clear

@@ -97,12 +97,20 @@ document.addEventListener('alpine:init', () => {
     window.famaUploading = async (opts, fn) => {
         const store = Alpine.store('famaUpload');
         store.begin(opts);
+        uploadsRunning += 1;
         try {
             return await fn((f) => store.progress(f));
         } finally {
+            uploadsRunning -= 1;
             store.end();
         }
     };
+    // While any upload runs, closing the tab, reloading or navigating away asks
+    // first (the browser's own "Leave site?" prompt) — leaving would drop the file.
+    let uploadsRunning = 0;
+    window.addEventListener('beforeunload', (e) => {
+        if (uploadsRunning > 0) { e.preventDefault(); e.returnValue = ''; }
+    });
     // Alt+Z presses the visible toast's Undo.
     document.addEventListener('keydown', (e) => {
         const s = Alpine.store('famaToast');

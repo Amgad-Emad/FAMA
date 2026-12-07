@@ -11,7 +11,7 @@
  *                 level deep, likes, 15-minute edit countdown, tombstones,
  *                 Retry on a failed send.
  */
-import { get, post, patch, del, ApiError } from '../http';
+import { get, post, patch, del, upload, ApiError } from '../http';
 import { L, fmt, initials, ago, profileUrl, toast, gate, asVisitor, platformName } from './feed-util';
 
 document.addEventListener('alpine:init', () => {
@@ -345,7 +345,10 @@ document.addEventListener('alpine:init', () => {
                     if (this.body.trim()) form.append('body', this.body);
                     skillIds.forEach((id) => form.append('skill_ids[]', id));
                     this.media.forEach((m) => { form.append('media[]', m.file); form.append('media_alt[]', m.alt ?? ''); });
-                    ({ data: created } = await post('/posts', form));
+                    // Photos/videos go through the shared upload window (progress + "Leave site?" guard).
+                    ({ data: created } = this.media.length
+                        ? await window.famaUploading({ count: this.media.length, kind: 'media' }, (onProgress) => upload('/posts', form, { onProgress }))
+                        : await post('/posts', form));
                 }
 
                 const named = [...new Map(this.picked.filter((p) => this.body.includes('@' + p.username)).map((p) => [p.username, p.display_name])).values()];
