@@ -49,12 +49,14 @@
         'sbBadName' => __('Add a display name to save'), 'sbBadNameN' => __('Your profile needs one, and brands see it first.'),
         'sbNoNameN' => __('Add it back to save. Your profile stays as it is until then.'),
         'sbBadUser' => __('Fix your username to save'), 'sbBadUserN' => __('Use letters, numbers and dashes only.'),
-        'sbRisk' => __('Saving this takes your profile out of Live'), 'sbRiskN' => __('Your city is empty. Add it back to stay Live.'),
+        'sbRisk' => __('Saving this takes your profile out of Live'), 'sbRiskN' => __('Your city is empty. Add it back to stay Live.'), 'sbRiskSpecN' => __('Going Live needs at least one speciality. Pick one to stay Live.'),
         'tSaved' => __('Changes saved'), 'saveFailed' => __('Some changes couldn’t be saved. Try again.'), 'tPhoto' => __('Profile photo updated'), 'tDiscarded' => __('Changes discarded'), 'tRemoved' => __(':name removed'), 'tAdded' => __(':name added'),
         'tLive' => __('Your profile is Live'), 'tPrivate' => __('Your profile is Private'),
         'stDraft' => __('Draft'), 'stPrivate' => __('Private'), 'stLive' => __('Live'), 'stHeld' => __('Taken down'),
         'copyOffPrivate' => __('Go Live to share your link.'),
         'photo' => __('Profile photo'), 'photoType' => __('Use a JPG, PNG or WebP photo.'), 'photoBig' => __('That photo is over 5 MB. Choose a smaller one.'), 'photoOpen' => __('That picture couldn’t be opened. Try another one.'),
+        'digiBig' => __('That photo is over 20 MB. Choose a smaller one.'), 'digiAdded' => __('Digital added'),
+        'digiRmT' => __('Remove this digital?'), 'digiRmM' => __('The photo is deleted from your profile.'),
         'photoRmTitle' => __('Remove profile photo?'), 'photoRmHelp' => __('Your photo will be removed and replaced with your initials.'),
         'uploadFailed' => __('Upload failed'), 'remove' => __('Remove'),
         'copiedA' => __('Link copied to the clipboard'),
@@ -351,6 +353,9 @@
           <div class="shead">
             <div class="stitle"><b><span x-text="skName(s)"></span><span class="order" x-show="i === 0">{{ __('Primary') }}</span></b></div>
             <span class="skacts">
+              {{-- A project straight into THIS skill's tab (2026-12-07). Only once the skill is saved. --}}
+              <a class="btn btn-2 skadd" x-show="skillSaved(s)" x-cloak :href="@js(route('talent.projects.new')) + '?skill=' + s.id"
+                 :aria-label="@js(__('Add a project under :name')).replace(':name', skName(s))"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>{{ __('Add project') }}</span></a>
               <button type="button" class="btn btn-2 skprim" x-show="i > 0" @click="makePrimary(s)"
                       :aria-label="@js(__('Make :name your primary skill')).replace(':name', skName(s))"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg><span>{{ __('Make primary') }}</span></button>
               <button type="button" class="btn btn-2 skrm" @click="removeSkill(s)" :disabled="skills.length < 2"

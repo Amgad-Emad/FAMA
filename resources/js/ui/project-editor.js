@@ -131,7 +131,9 @@ document.addEventListener('alpine:init', () => {
         /** Single-skill talents never think about the skill tag; narrow screens hand the header to the bar. */
         init() {
             if (!this.id && this.skills.length) {
-                const primary = this.skills.find((s) => s.is_primary) || this.skills[0];
+                // "Add project" under one skill (Profile, a filtered Projects page) opens with THAT skill: ?skill=<id>.
+                const asked = Number(new URLSearchParams(window.location.search).get('skill'));
+                const primary = this.skills.find((s) => s.id === asked) || this.skills.find((s) => s.is_primary) || this.skills[0];
                 this.form.skill_ids = [primary.id];
             }
             if (!this.docked) document.querySelector('.fx-nav')?.classList.add('fx-editor');

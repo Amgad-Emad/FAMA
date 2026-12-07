@@ -101,7 +101,9 @@ document.addEventListener('alpine:init', () => {
         savedAt: null,
         // The bar stays up for a moment after a save ("Saved just now"), then slides away.
         savedFlash: false,
+        quietSave: false, // the save in flight is an auto-save (keeps the bar away)
         flashTimer: null,
+        autoTimer: null,
         badField: null,
         badNote: '',
         linkBad: null, // index (in `links`) of the social link the server refused
@@ -112,7 +114,8 @@ document.addEventListener('alpine:init', () => {
         // The practice-field catalog (App\\Support\\PracticeFields) — not part of the draft.
         fxDefs: (initial.practice || {}).defs || {},
         fxBySkill: (initial.practice || {}).bySkill || {},
-        digitalsUrl: (initial.practice || {}).digitalsUrl || '#',
+        // The saved digitals [{ id, shot_type, thumbnail_url }] — uploaded in place, not part of the draft.
+        digitals: (initial.practice || {}).digitals || [],
         picker: { open: false, title: '', help: '', ok: '', exclude: [], current: null, q: '', resolve: null },
 
         /** Snapshot the saved state, wire Ctrl/Cmd+S, the leave guard and #hash landing. */
@@ -120,6 +123,14 @@ document.addEventListener('alpine:init', () => {
             this.rootEl = this.$root; // `$root` is undefined from a swapped-out row
             this.rebase();
             this.bindPractice();
+            this.bindDigitals();
+            // Auto-save: any change to the draft schedules a save; leaving a text field saves at once.
+            this.$watch(() => JSON.stringify(this.draftState()), () => {
+                // A change after a refused save is a fresh attempt (a field error stays until that field is fixed).
+                if (this.badField === 'server') { this.badField = null; this.badNote = ''; }
+                this.scheduleAuto();
+            });
+            this.rootEl.addEventListener('focusout', () => { if (this.dirtyCount) this.scheduleAuto(250); });
             window.addEventListener('keydown', (e) => {
                 if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
                     e.preventDefault();
@@ -173,6 +184,8 @@ document.addEventListener('alpine:init', () => {
             return j(this.skills.map((s) => s.id)) !== j(B.skills.map((s) => s.id))
                 || this.skills.some((s) => j(this.picked(s.id)) !== j(B.specialities[String(s.id)]?.selected || []));
         },
+        /** The skill is already saved on the profile (not only in the draft). */
+        skillSaved(s) { return !!this.base && this.base.skills.some((x) => x.id === s.id); },
         /** The fields one skill asks for ([{ id, opt }]). */
         fxFor(s) { return FX.forSkill(this.fxBySkill, s.slug); },
         /** "2 of 5 added" for a skill's practice details. */
@@ -183,7 +196,7 @@ document.addEventListener('alpine:init', () => {
         },
         /** The editor HTML for one field of one skill. */
         fxHtml(sk, f) {
-            return FX.editor(f.id, this.practice[f.id], f.opt, { defs: this.fxDefs, all: this.practice, digitalsUrl: this.digitalsUrl });
+            return FX.editor(f.id, this.practice[f.id], f.opt, { defs: this.fxDefs, all: this.practice, digitals: this.digitals });
         },
         /** Fill a skill's fields box (x-init on each skill section). */
         mountFields(el, s) {
@@ -231,6 +244,69 @@ document.addEventListener('alpine:init', () => {
                     this.redrawFields();
                 });
             });
+        },
+        // ================= Digitals, uploaded in place =======================
+        /** Clicks on a digitals slot (upload / replace) or its remove button. */
+        bindDigitals() {
+            const root = this.rootEl.querySelector('#skillList');
+            if (!root) return;
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'image/jpeg,image/png,image/webp';
+            input.hidden = true;
+            root.appendChild(input);
+            let shot = null;
+            input.addEventListener('change', () => { const f = input.files[0]; input.value = ''; if (f && shot) this.uploadDigital(shot, f); });
+            root.addEventListener('click', (e) => {
+                const up = e.target.closest('[data-digi]');
+                if (up) { shot = up.dataset.digi; input.click(); return; }
+                const rm = e.target.closest('[data-digirm]');
+                if (rm) this.removeDigital(+rm.dataset.digirm);
+            });
+        },
+        /** Today's date as the day the set was taken (what "Taken …" reads). */
+        digiDate() { return new Date().toISOString().slice(0, 10); },
+        /** After a digitals change: keep the derived "taken" date out of the draft and redraw. */
+        syncDigitals(taken) {
+            [this.practice, this.base?.practice].forEach((p) => {
+                if (!p) return;
+                if (taken) p.digitals = { d: taken }; else delete p.digitals;
+            });
+            this.redrawFields();
+        },
+        /** Upload one standard shot: a new Digitals row (or the slot's existing one) + its photo. */
+        async uploadDigital(shotType, file) {
+            if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { toast(this.S.photoType); return; }
+            if (file.size > 20 * 1024 * 1024) { toast(this.S.digiBig); return; }
+            const today = this.digiDate();
+            try {
+                await window.famaUploading({ kind: 'media' }, async (onProgress) => {
+                    const had = this.digitals.find((d) => d.shot_type === shotType);
+                    const row = had
+                        ? (await patch(`/talent/content/digitals/${had.id}`, { shot_type: shotType, captured_at: today })).data
+                        : (await post('/talent/content/digitals', { shot_type: shotType, captured_at: today })).data;
+                    const body = new FormData();
+                    body.append('file', file);
+                    const { data } = await upload(`/talent/content/digitals/${row.id}/media`, body, { onProgress });
+                    this.digitals = [{ id: row.id, shot_type: shotType, thumbnail_url: data.thumb }].concat(this.digitals.filter((d) => d.id !== row.id));
+                });
+                this.syncDigitals(today);
+                toast(this.S.digiAdded);
+            } catch (e) {
+                toast((e instanceof ApiError && e.message) || this.S.uploadFailed);
+            }
+        },
+        /** Remove one shot (asks first). */
+        async removeDigital(id) {
+            if (!(await ask({ title: this.S.digiRmT, message: this.S.digiRmM, confirmLabel: this.S.remove, tone: 'danger' }))) return;
+            try {
+                await del(`/talent/content/digitals/${id}`);
+                this.digitals = this.digitals.filter((d) => d.id !== id);
+                // The "taken" date follows what is left; the server recomputes it on the next load.
+                this.syncDigitals(this.digitals.length ? (this.practice.digitals || {}).d : null);
+            } catch (e) {
+                toast((e instanceof ApiError && e.message) || this.S.saveFailed);
+            }
         },
         // ================= Experience roles (ADR-AK) ========================
         /** The roles differ from what is saved. */
@@ -327,8 +403,40 @@ document.addEventListener('alpine:init', () => {
             clearTimeout(this.flashTimer);
             this.flashTimer = setTimeout(() => { this.savedFlash = false; }, 2500);
         },
-        /** The save bar shows only with unsaved changes, or briefly after a save. */
-        get barShown() { return this.dirtyCount > 0 || this.savedFlash; },
+        /**
+         * AUTO-SAVE (owner 2026-12-07 — "why do I need to save each time?"): the draft
+         * saves itself. Switches, chips and drop lists save ~0.9s after the last change;
+         * a text field saves when you leave it (saving mid-typing would redraw the field
+         * under the caret). It WAITS — and the bar comes up with Save / Discard, as before —
+         * only when a save needs a decision: a required field is empty or invalid, saving
+         * would take the profile out of Live, or the last save failed.
+         */
+        scheduleAuto(delay = 900) {
+            clearTimeout(this.autoTimer);
+            this.autoTimer = setTimeout(() => this.autoSave(), delay);
+        },
+        /** True while the caret is in a text field of this page. */
+        typing() {
+            const el = document.activeElement;
+            return !!el && this.rootEl.contains(el)
+                && el.matches('textarea,[contenteditable="true"],input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=button])');
+        },
+        /** A save that needs the talent's decision (see scheduleAuto). */
+        get autoBlocked() {
+            return !!this.badField || this.liveRisk.length > 0 || (!!this.dirty.core && !!this.invalid());
+        },
+        /** Save the draft now, unless it must wait. */
+        autoSave() {
+            if (!this.dirtyCount || this.autoBlocked) return;
+            if (this.saving) { this.scheduleAuto(400); return; }
+            if (this.typing()) return; // focusout schedules it
+            this.saveAll(true);
+        },
+        /**
+         * The save bar shows only when a save waits for a decision (and through the
+         * manual save that follows). An auto-save is silent: no bar, no flash.
+         */
+        get barShown() { return (this.dirtyCount > 0 && (this.autoBlocked || (this.saving && !this.quietSave))) || this.savedFlash; },
         /** How many parts have unsaved changes. */
         get dirtyCount() { return Object.values(this.dirty).filter(Boolean).length; },
         /**
@@ -343,6 +451,9 @@ document.addEventListener('alpine:init', () => {
             const out = [];
             if (had(B.core.display_name) && !had(this.core.display_name)) out.push('display');
             if (this.isPublished && had(B.core.base_city) && !had(this.core.base_city)) out.push('city');
+            // The last speciality un-picked: Go Live needs one, so saving would send the profile back to Draft.
+            const count = (specs) => Object.values(specs || {}).reduce((n, s) => n + (s?.selected || []).length, 0);
+            if (this.stage !== 'draft' && count(B.specialities) > 0 && this.skills.reduce((n, s) => n + this.picked(s.id).length, 0) === 0) out.push('spec');
             return out;
         },
         /** The draft would take the profile out of Live (the bar gets a yellow ring). */
@@ -370,7 +481,8 @@ document.addEventListener('alpine:init', () => {
             }
             if (this.dirtyCount) {
                 if (this.liveRisk.includes('display')) return this.S.sbNoNameN;
-                if (this.liveRisk.length) return this.S.sbRiskN;
+                if (this.liveRisk.includes('city')) return this.S.sbRiskN;
+                if (this.liveRisk.length) return this.S.sbRiskSpecN;
                 return this.S.sbDirtyN;
             }
             return this.savedAt ? this.S.sbSavedNow : this.S.sbCleanN;
@@ -428,13 +540,15 @@ document.addEventListener('alpine:init', () => {
          * profile-wide placement → willing to explore. Each part rebases as it
          * lands, so a failure part-way keeps only what is still unsaved dirty.
          */
-        async saveAll() {
+        async saveAll(quiet = false) {
+            clearTimeout(this.autoTimer);
             if (this.saving || !this.dirtyCount) return;
             const bad = this.dirty.core ? this.invalid() : null;
             if (bad) { this.badField = bad; this.badNote = ''; this.focusField(bad); return; }
             this.badField = null;
             this.badNote = '';
             this.saving = true;
+            this.quietSave = quiet === true;
             const d = this.dirty;
             try {
                 if (d.core) {
@@ -491,14 +605,16 @@ document.addEventListener('alpine:init', () => {
                 if (this.rolesDirty) await this.saveRoles();
                 if (d.explore) await this.saveInterests();
                 this.savedAt = Date.now();
-                this.flashSaved();
-                toast(this.S.tSaved);
+                if (!quiet) this.flashSaved(); // an auto-save never brings the bar up
+                toast(this.S.tSaved); // ...but every save says so in a toast
             } catch (e) {
                 this.fail('server', e instanceof ApiError ? e : { message: this.S.saveFailed });
             } finally {
                 this.saving = false;
                 // The steps (and Live itself) follow what is now SAVED.
                 this.refreshState();
+                // Anything changed while this save was on its way goes next.
+                if (this.dirtyCount) this.scheduleAuto();
             }
         },
         /**

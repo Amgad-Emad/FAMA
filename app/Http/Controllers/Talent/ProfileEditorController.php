@@ -97,6 +97,10 @@ class ProfileEditorController extends TalentController
                 'defs' => PracticeFields::definitions(),
                 'bySkill' => PracticeFields::bySkill(),
                 'digitalsUrl' => route('talent.content', ['section' => 'modeling']).'#block-digitals',
+                // The saved digitals, so the Modelling section uploads them in place (2026-12-07).
+                'digitals' => $talent->digitals->sortByDesc('id')->values()->map(fn ($d) => [
+                    'id' => $d->id, 'shot_type' => $d->shot_type, 'thumbnail_url' => $d->thumbnail_url,
+                ])->all(),
             ],
             // Experience roles (ADR-AK), in the editor's role shape + the option lists.
             'experience' => [

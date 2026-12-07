@@ -12,8 +12,10 @@
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const arr = (v) => (Array.isArray(v) ? v : []);
-const inch = (cm) => { const i = Math.round(cm / 2.54); return Math.floor(i / 12) + '′' + (i % 12) + '″'; };
+const inch = (cm) => { const i = Math.round(cm / 2.54); return '= ' + Math.floor(i / 12) + ' ft ' + (i % 12) + ' in'; }; // spelled out: 5′10″ read as a riddle
 const age = (d) => (d ? (Date.now() - new Date(d)) / 864e5 : 0);
+/** Digitals slot → the Digitals content shot_type it is stored as (same order as PracticeFields::DIGI). */
+export const DIGI_SHOTS = ['headshot', 'side', 'front', 'full'];
 const date = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
 /** Fields one skill asks for: [{ id, opt }]. */
@@ -27,7 +29,8 @@ export function filled(defs, id, v) {
     if (v == null || v === '') return false;
     if (t === 'two') return arr(v.a).length + arr(v.b).length > 0;
     if (Array.isArray(v)) return v.length > 0;
-    if (typeof v === 'object') return Object.keys(v).some((k) => v[k] !== '' && v[k] != null);
+    // `u` is the unit of Measurements (cm / in), not a value.
+    if (typeof v === 'object') return Object.keys(v).some((k) => k !== 'u' && v[k] !== '' && v[k] != null);
     return true;
 }
 
@@ -37,7 +40,7 @@ const sel = (k, list, v, blank, label) => '<select class="sel" data-k="' + k + '
 
 /**
  * One field's editor, open (the prototype's Profile structure always shows them
- * open). `ctx` = { defs, all, digitalsUrl }.
+ * open). `ctx` = { defs, all, digitals }.
  */
 export function editor(id, v, opt, ctx) {
     const f = ctx.defs[id]; const type = f[1]; const o = f[2]; const all = ctx.all || {};
@@ -46,7 +49,10 @@ export function editor(id, v, opt, ctx) {
         h = '<div class="fx-row"><input class="in fx-n" type="number" inputmode="numeric" data-k="v" min="' + o.min + '" max="' + o.max + '" value="' + esc(v || '') + '" aria-labelledby="fl-' + id + '"><span class="fx-unit">' + o.unit + '</span><span class="fx-out" data-out>' + (v ? inch(v) : '') + '</span></div>';
     } else if (type === 'nums') {
         v = v || {};
-        h = '<div class="fx-grid">' + o.map((p) => '<label><span class="fx-sub">' + p[1] + (p[2] ? ' <small>Optional</small>' : '') + '</span><span class="fx-row"><input class="in fx-n" type="number" inputmode="numeric" data-k="' + p[0] + '" value="' + esc(v[p[0]] || '') + '"><span class="fx-unit">cm</span></span></label>').join('') + '</div>';
+        // Measurements are typed in cm or inches — the talent's choice (`u`), stored and shown as typed.
+        const u = v.u === 'in' ? 'in' : 'cm';
+        h = '<div class="fx-units" role="group" aria-label="Unit">' + [['cm', 'cm'], ['in', 'inch']].map((x) => '<button type="button" data-unit="' + x[0] + '" aria-pressed="' + (u === x[0]) + '">' + x[1] + '</button>').join('') + '</div>'
+            + '<div class="fx-grid">' + o.map((p) => '<label><span class="fx-sub">' + p[1] + (p[2] ? ' <small>Optional</small>' : '') + '</span><span class="fx-row"><input class="in fx-n" type="number" inputmode="decimal" step="' + (u === 'in' ? '0.5' : '1') + '" data-k="' + p[0] + '" value="' + esc(v[p[0]] || '') + '"><span class="fx-unit">' + u + '</span></span></label>').join('') + '</div>';
     } else if (type === 'sizes') {
         v = v || {};
         h = '<div class="fx-grid"><label><span class="fx-sub">Size scale</span>' + sel('r', o, v.r || 'EU') + '</label>'
@@ -84,12 +90,20 @@ export function editor(id, v, opt, ctx) {
             + '<label><span class="fx-sub">Drone registration</span><input class="in" data-k="reg" value="' + esc(v.reg || '') + '" dir="ltr"></label>'
             + '<label><span class="fx-sub">Valid until</span><input class="in" type="date" data-k="exp" value="' + esc(v.exp || '') + '"></label></div>';
     } else if (type === 'digitals') {
-        // A view of the Digitals section (dated photos) — uploaded there, never stored twice.
+        // The four standard shots, uploaded right here (2026-12-07). Each slot is one row of the
+        // Digitals content (shot_type = DIGI_SHOTS[slot]) — the page uploads through the content
+        // endpoints, so nothing is stored twice. Other shot types stay on the Digitals page.
         v = v || {};
         const old = v.d && age(v.d) > 182;
-        h = '<div class="fx-digi">' + o.map((n) => '<figure><div class="fx-ph' + (v.d ? ' on' : '') + '"></div><figcaption>' + n + '</figcaption></figure>').join('') + '</div>'
-            + (v.d ? '<p class="fx-meta' + (old ? ' fx-old' : '') + '">' + (old ? 'Taken ' + date(v.d) + '. Over six months old, so brands see it flagged. Upload a new set.' : 'Taken ' + date(v.d)) + '</p>' : '')
-            + '<a class="btn btn-2 fx-add" href="' + esc(ctx.digitalsUrl || '#') + '"><svg class="icon"><use href="#i-upload"/></svg>' + (v.d ? 'Upload a new set' : 'Upload digitals') + '</a>';
+        const have = ctx.digitals || [];
+        h = '<div class="fx-digi">' + o.map((n, i) => {
+            const d = have.find((x) => x.shot_type === DIGI_SHOTS[i]);
+            return '<figure><div class="fx-ph' + (d ? ' on' : '') + '"' + (d && d.thumbnail_url ? ' style="background-image:url(\'' + esc(d.thumbnail_url) + '\')"' : '') + '>'
+                + '<button type="button" class="fx-ph-up" data-digi="' + DIGI_SHOTS[i] + '" aria-label="' + (d ? 'Replace ' : 'Upload ') + esc(n) + '">' + (d ? '' : '<svg class="icon"><use href="#i-upload"/></svg>') + '</button>'
+                + (d ? '<button type="button" class="fx-ph-rm" data-digirm="' + d.id + '" aria-label="Remove ' + esc(n) + '"><svg class="icon"><use href="#i-x"/></svg></button>' : '')
+                + '</div><figcaption>' + n + '</figcaption></figure>';
+        }).join('') + '</div>'
+            + (v.d ? '<p class="fx-meta' + (old ? ' fx-old' : '') + '">' + (old ? 'Taken ' + date(v.d) + '. Over six months old, so brands see it flagged. Upload a new set.' : 'Taken ' + date(v.d)) + '</p>' : '');
     }
     // A filled field can be emptied in one go; it then drops off the profile (not digitals: delete those photos instead).
     const clr = type !== 'digitals' && filled(ctx.defs, id, v) ? '<button type="button" class="fx-clear" data-clear aria-label="Clear ' + esc(f[0].toLowerCase()) + '">Clear</button>' : '';
@@ -115,6 +129,21 @@ export function bind(root, defs, get, done, cleared) {
                 v[g] = l.indexOf(o) > -1 ? l.filter((x) => x !== o) : l.concat(o);
             } else { const l2 = arr(vals[id]); vals[id] = l2.indexOf(o) > -1 ? l2.filter((x) => x !== o) : l2.concat(o); }
             done(id, b); return;
+        }
+        const ub = e.target.closest('[data-fld] [data-unit]');
+        if (ub) {
+            // Switch cm ⇄ inch: the numbers already typed are converted (inches to the nearest half).
+            const idu = key(ub); const to = ub.dataset.unit; const cur = { ...(vals[idu] || {}) }; const from = cur.u === 'in' ? 'in' : 'cm';
+            if (from !== to) {
+                Object.keys(cur).forEach((k) => {
+                    if (k === 'u' || !cur[k]) return;
+                    cur[k] = to === 'in' ? Math.round((cur[k] / 2.54) * 2) / 2 : Math.round(cur[k] * 2.54);
+                });
+                if (to === 'in') cur.u = 'in'; else delete cur.u;
+                vals[idu] = cur;
+                done(idu, null);
+            }
+            return;
         }
         const c = e.target.closest('[data-fld] [data-clear]');
         if (c) { const idc = key(c); const was = vals[idc]; delete vals[idc]; done(idc, null); if (cleared) cleared(idc, was, defs[idc][0]); return; }

@@ -32,6 +32,8 @@ label .fx-row{margin-top:0}
 .fx-grid .in.fx-n{width:100%;flex:1;min-width:0}
 .fx-unit{color:var(--grey);font-size:var(--t-meta)}
 .fx-out{color:var(--grey);font-size:var(--t-meta);margin-inline-start:var(--s2)}
+/* shell.css has its own .fx-out (the log-out link) with a top rule: keep it off the height hint */
+.fx-row .fx-out{border-top:0;margin-top:0}
 .fx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:var(--s3) var(--s4);margin-top:var(--s1)}
 .fx-grid .fx-sub{margin-top:var(--s2)}
 .fx-meta{color:var(--grey);font-size:var(--t-meta);margin:var(--s2) 0 0}
@@ -79,3 +81,16 @@ label .fx-row{margin-top:0}
   .fx-lv li{grid-template-columns:minmax(0,1fr) 140px}
   .fx-facts{padding:var(--s4)}
 }
+
+/* Measurements: the cm / inch switch (2026-12-07). */
+.fx-units{display:inline-flex;gap:2px;padding:2px;border-radius:var(--radius-pill);background:var(--line);margin-top:var(--s2)}
+.fx-units button{min-height:32px;padding:0 var(--s3);border:0;border-radius:var(--radius-pill);background:transparent;font-size:var(--t-meta);font-weight:500;color:var(--grey);cursor:pointer}
+.fx-units button[aria-pressed=true]{background:var(--white);color:var(--ink)}
+
+/* Digitals slots upload in place (2026-12-07): the slot is the button; × removes. */
+.fx-ph{position:relative;background-size:cover;background-position:center}
+.fx-ph-up{position:absolute;inset:0;display:grid;place-items:center;border:0;border-radius:inherit;background:transparent;color:var(--grey);cursor:pointer}
+.fx-ph-up:hover{color:var(--ink);background:rgba(20,17,15,.05)}
+.fx-ph-up:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.fx-ph-rm{position:absolute;top:6px;inset-inline-end:6px;width:28px;height:28px;display:grid;place-items:center;border:0;border-radius:50%;background:var(--white);color:var(--ink);cursor:pointer;box-shadow:0 1px 4px rgba(20,17,15,.25)}
+.fx-ph-rm .icon{width:14px;height:14px}

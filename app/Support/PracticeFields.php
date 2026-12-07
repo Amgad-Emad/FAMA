@@ -62,7 +62,7 @@ class PracticeFields
     {
         return [
             'height' => ['Height', 'num', ['unit' => 'cm', 'min' => 120, 'max' => 220], 'The first thing any casting filters on.'],
-            'measure' => ['Measurements', 'nums', [['chest', 'Chest'], ['waist', 'Waist'], ['hips', 'Hips'], ['inseam', 'Inside leg', 1]], 'In centimetres. Sample sizes are fixed, so brands filter on these.'],
+            'measure' => ['Measurements', 'nums', [['chest', 'Chest'], ['waist', 'Waist'], ['hips', 'Hips'], ['inseam', 'Inside leg', 1]], 'Sample sizes are fixed, so brands filter on these.'],
             'sizes' => ['Clothing and shoe size', 'sizes', ['EU', 'UK', 'US'], 'So the stylist can pull the rail before the fitting.'],
             'digitals' => ['Digitals', 'digitals', self::DIGI, 'Plain background, no retouching, daylight. Dated when you upload, and flagged after six months.'],
             'comfort' => ['Comfort and coverage', 'two', [['Coverage', self::COVER], ['Conditions', self::TERMS]], 'Brands only offer work inside what you choose here, so nobody is asked on set.'],
@@ -187,10 +187,7 @@ class PracticeFields
 
         return match ($type) {
             'num' => $int($v, $opts['min'], $opts['max']),
-            'nums' => array_filter(
-                collect($opts)->mapWithKeys(fn ($p) => [$p[0] => $int(is_array($v) ? ($v[$p[0]] ?? null) : null, 20, 250)])->all(),
-                fn ($x) => $x !== null,
-            ),
+            'nums' => self::cleanMeasurements($opts, $v),
             'sizes' => is_array($v) ? array_filter([
                 'r' => in_array($v['r'] ?? null, $opts, true) ? $v['r'] : 'EU',
                 'c' => $str($v['c'] ?? '', 8),
@@ -222,6 +219,36 @@ class PracticeFields
             ], fn ($x) => $x !== '') : [],
             default => null,
         };
+    }
+
+    /**
+     * Measurements in the talent's own unit: whole centimetres (20–250), or
+     * inches to one decimal (8–100) when `u` is "in". The unit key is kept only
+     * beside at least one number, so a bare unit never counts as filled.
+     *
+     * @param  list<array{0: string, 1: string}>  $parts
+     * @return array<string, int|float|string>
+     */
+    private static function cleanMeasurements(array $parts, mixed $v): array
+    {
+        if (! is_array($v)) {
+            return [];
+        }
+        $inches = ($v['u'] ?? 'cm') === 'in';
+        $out = [];
+        foreach ($parts as $p) {
+            $x = $v[$p[0]] ?? null;
+            if (! is_numeric($x)) {
+                continue;
+            }
+            $n = $inches ? round((float) $x, 1) : (int) $x;
+            if ($n >= ($inches ? 8 : 20) && $n <= ($inches ? 100 : 250)) {
+                // 34.0 reads as 34.
+                $out[$p[0]] = $inches && floor($n) == $n ? (int) $n : $n;
+            }
+        }
+
+        return $out !== [] && $inches ? $out + ['u' => 'in'] : $out;
     }
 
     /**
@@ -289,7 +316,7 @@ class PracticeFields
 
         return match ($type) {
             'num' => $e($v).' '.$e($o['unit']).' <span class="fx-dim">'.$inch((int) $v).'</span>',
-            'nums' => implode(' · ', array_map(fn ($p) => $e($p[1]).' '.$e($v[$p[0]]), array_values(array_filter($o, fn ($p) => ! empty($v[$p[0]]))))).' cm',
+            'nums' => implode(' · ', array_map(fn ($p) => $e($p[1]).' '.$e($v[$p[0]]), array_values(array_filter($o, fn ($p) => ! empty($v[$p[0]]))))).' '.(($v['u'] ?? 'cm') === 'in' ? 'in' : 'cm'),
             'sizes' => implode(' · ', array_filter([
                 ! empty($v['c']) ? $e(($v['r'] ?? 'EU').' '.$v['c']) : '',
                 ! empty($v['s']) ? 'Shoe '.$e($v['s']) : '',

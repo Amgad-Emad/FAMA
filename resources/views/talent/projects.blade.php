@@ -44,7 +44,7 @@
         <x-fama.hero :label="__('Selected work')" :title="__('Projects')"
                      photo="projects">
             @if (count($skills))
-                <a class="fx-hbtn" href="{{ route('talent.projects.new') }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg><span>{{ __('New project') }}</span></a>
+                <a class="fx-hbtn" id="fxNewProject" href="{{ route('talent.projects.new') }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg><span>{{ __('New project') }}</span></a>
             @endif
         </x-fama.hero>
     </x-slot:hero>
@@ -139,7 +139,7 @@
                     </article>
                 </template>
 
-                <a class="newcard" href="{{ route('talent.projects.new') }}" style="text-decoration:none"><svg class="icon"><use href="#i-plus"/></svg>{{ __('Add a project') }}</a>
+                <a class="newcard" :href="newUrl" href="{{ route('talent.projects.new') }}" style="text-decoration:none"><svg class="icon"><use href="#i-plus"/></svg>{{ __('Add a project') }}</a>
             </div>
 
             <div class="pager" x-show="pages > 1" x-cloak>

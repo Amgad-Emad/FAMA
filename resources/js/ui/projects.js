@@ -77,7 +77,15 @@ document.addEventListener('alpine:init', () => {
         async setFilter(value) {
             if (this.filter === value) return;
             this.filter = value;
+            // The hero's New project button sits outside this component: keep it on the filtered skill.
+            const hero = document.getElementById('fxNewProject');
+            if (hero) hero.href = this.newUrl;
             await this.load(1);
+        },
+        /** New project, opened on the skill tab being looked at (?skill=<id>). */
+        get newUrl() {
+            const base = window.fama.localizeUrl('/talent/projects/new');
+            return /^\d+$/.test(String(this.filter)) ? `${base}?skill=${this.filter}` : base;
         },
 
         /** Chip count: own projects (server counts) + confirmed credits in that skill. */

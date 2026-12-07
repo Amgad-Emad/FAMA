@@ -1392,3 +1392,11 @@ for signed-in talents) resolves a JPEG File, the original File, or null — ever
 thumbnail) goes through it before `famaUploading()`; a URL source is fetched same-origin (a rejected promise = "couldn't
 open"). Profile has NO steps bar (`profile-gate.js` + `#gate` deleted — SUPERSEDES the "slim bar" notes above); Go Live
 stays in the status row. No help line / prompt under Point of view (Profile and onboarding).
+EDIT PROFILE AUTO-SAVES — no save bar on an auto-save, a "saved" toast confirms every save (owner 2026-12-07 — SUPERSEDES "Profile structure is DRAFT + bottom save bar"; Talent+Feed tests 538
+green). The draft engine is unchanged, but `scheduleAuto()` saves it: non-text changes after ~0.9s, text fields on blur
+(never mid-typing — a save redraws fields). The save bar shows only while `autoBlocked` (invalid/empty required field,
+`liveRisk` — now also the last speciality un-picked — or a failed save) and for the "saved" flash. A new draft part
+needs nothing extra if it is in `draftState()` + `dirty` + `saveAll()`. MEASUREMENTS carry a unit: `practice.measure.u`
+('in' only; absent = cm), values stored AS TYPED — any reader must print the unit (`PracticeFields::view`). DIGITALS
+upload inside the Modelling section: slot i ↔ shot_type `DIGI_SHOTS` (practice-fields.js) = headshot·side·front·full,
+via the content endpoints (never stored in practice). `?skill=<id>` on talent.projects.new preselects that skill.

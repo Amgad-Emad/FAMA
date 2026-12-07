@@ -30,7 +30,11 @@ class UpdatePracticeRequest extends FormRequest
         return [
             'fields' => ['present', 'array'],
             'fields.height' => ['nullable', 'integer', 'between:120,220'],
-            'fields.measure.*' => ['nullable', 'integer', 'between:20,250'],
+            // Measurements come in the talent's unit: whole cm (20–250) or inches to a decimal (8–100).
+            'fields.measure.u' => ['nullable', 'in:cm,in'],
+            ...collect(['chest', 'waist', 'hips', 'inseam'])->mapWithKeys(fn ($k) => ["fields.measure.{$k}" => $this->input('fields.measure.u') === 'in'
+                ? ['nullable', 'numeric', 'between:8,100']
+                : ['nullable', 'integer', 'between:20,250']])->all(),
             'fields.agerange.min' => ['nullable', 'integer', 'between:5,90'],
             'fields.agerange.max' => ['nullable', 'integer', 'between:5,90'],
             'fields.licence.exp' => ['nullable', 'date_format:Y-m-d'],
@@ -59,7 +63,8 @@ class UpdatePracticeRequest extends FormRequest
     {
         return [
             'fields.height' => __('height'),
-            'fields.measure.*' => __('measurement'),
+            'fields.measure.chest' => __('measurement'), 'fields.measure.waist' => __('measurement'),
+            'fields.measure.hips' => __('measurement'), 'fields.measure.inseam' => __('measurement'),
             'fields.agerange.min' => __('playing age'),
             'fields.agerange.max' => __('playing age'),
             'fields.licence.exp' => __('licence expiry'),

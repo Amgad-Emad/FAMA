@@ -2,6 +2,22 @@
 
 Notable changes to the Fama project. Newest first.
 
+## 2026-12-07 — Edit profile saves by itself; inch measurements; digitals and projects from the skill
+
+- **Auto-save is silent (same day):** an auto-save no longer brings the save bar up, not while saving and not as an
+  "All changes saved" flash (`quietSave`). Every save, auto or manual, confirms with the "saved" toast.
+- **Auto-save:** the Edit profile draft saves itself — switches, chips and drop lists ~0.9s after the last change,
+  a text field when you leave it. The save bar (Save / Discard) now appears only when a save needs a decision: an
+  empty/invalid required field, a change that would take the profile out of Live (empty city, or the last speciality
+  un-picked — new check), or a failed save. `scheduleAuto/autoSave/autoBlocked` in `profile-structure.js`.
+- **Measurements in cm or inch:** a unit switch on Modelling → Measurements; typed numbers convert on switch. Stored
+  as typed (`practice.measure.u = 'in'`, inches to one decimal 8–100; cm stays whole 20–250) and shown with its unit
+  on the public profile. `PracticeFields::cleanMeasurements()`, `UpdatePracticeRequest`.
+- **Digitals upload in place:** the four standard shots upload / replace / remove inside the Modelling section
+  (each slot = one Digitals row, `shot_type` headshot · side · front · full) through the existing content endpoints.
+- **Add a project under a skill:** every saved skill on Edit profile has **Add project** (`/talent/projects/new?skill=<id>`);
+  the Projects page's New project buttons follow the selected skill filter; the editor opens on that skill.
+
 ## 2026-12-07 — Crop pictures before upload; steps bar and Point of view hint removed
 
 - **Cropper:** the profile photo (Profile and onboarding) and project covers open in one crop dialog before
